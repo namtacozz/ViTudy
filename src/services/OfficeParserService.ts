@@ -1,5 +1,4 @@
 import JSZip from 'jszip';
-import type { PresentationSlide, SpreadsheetSheet } from '@/types/studyspace';
 import { ParsedPage, parsePdfFile } from './PdfParserService';
 import { formatUploadedDocTitle } from '@/utils/documentNaming';
 
@@ -8,15 +7,10 @@ export interface ParsedUploadedDocument {
   pages: ParsedPage[];
   fileType: string;
   fileSize: string;
-  kind?: 'document' | 'spreadsheet' | 'presentation';
-  sheets?: SpreadsheetSheet[];
-  slides?: PresentationSlide[];
+  kind?: 'document';
 }
 
-export type UploadedParseResult =
-  | { kind: 'document'; pages: ParsedPage[] }
-  | { kind: 'spreadsheet'; sheets: SpreadsheetSheet[]; pages: ParsedPage[] }
-  | { kind: 'presentation'; slides: PresentationSlide[]; pages: ParsedPage[] };
+export type UploadedParseResult = { kind: 'document'; pages: ParsedPage[] };
 
 const CORRUPTED_BINARY_NOTICE =
   'Tài liệu này chứa dữ liệu nhị phân bị lỗi khi tải lên trước đây. Vui lòng xóa và tải lại tệp đúng định dạng (.docx, .pdf, .pptx, .txt).';
@@ -313,161 +307,6 @@ export async function parseDocxFile(file: File): Promise<ParsedPage[]> {
 }
 
 /**
- * Bóc tách tệp bảng tính (.xlsx, .xls, .csv, .ods) thành các sheet dữ liệu
- */
-export async function parseSpreadsheetFile(
-  file: File
-): Promise<{ sheets: SpreadsheetSheet[]; pages: ParsedPage[] }> {
-  const arrayBuffer = await file.arrayBuffer();
-  if (!arrayBuffer || arrayBuffer.byteLength === 0) {
-    throw new Error('Tệp bảng tính rỗng hoặc không hợp lệ.');
-  }
-
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-  if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-    throw new Error('Tệp bảng tính không chứa trang tính (sheet) nào.');
-  }
-
-  const sheets: SpreadsheetSheet[] = [];
-  const pages: ParsedPage[] = [];
-
-  workbook.SheetNames.forEach((sheetName, idx) => {
-    const ws = workbook.Sheets[sheetName];
-    if (!ws) return;
-    const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
-      header: 1,
-      defval: '',
-      raw: false,
-    });
-
-    // Giới hạn tối đa 1.000 dòng x 40 cột mỗi sheet để đảm bảo hiệu năng bàn học
-    const trimmedRows: string[][] = rawRows
-      .slice(0, 1000)
-      .map((row) =>
-        (Array.isArray(row) ? row : []).slice(0, 40).map((cell) => String(cell ?? '').trim())
-      );
-
-    // Xóa các dòng trống ở cuối
-    while (trimmedRows.length > 0 && trimmedRows[trimmedRows.length - 1].every((c) => !c)) {
-      trimmedRows.pop();
-    }
-
-    const safeRows = trimmedRows.length > 0 ? trimmedRows : [['(Trang tính trống)']];
-    sheets.push({ name: sheetName, rows: safeRows });
-
-    const previewLines = safeRows.slice(0, 30).map((r) => r.join(' | ')).join('\n');
-    pages.push({
-      id: `sheet-${idx + 1}-${Date.now()}`,
-      pageNumber: idx + 1,
-      title: sheetName,
-      text: `## Sheet: ${sheetName}\n\n${previewLines}`,
-    });
-  });
-
-  if (sheets.length === 0) {
-    throw new Error('Không thể đọc dữ liệu từ bảng tính này.');
-  }
-
-  return { sheets, pages };
-}
-
-/**
- * Bóc tách tệp PowerPoint .pptx thành cả danh sách slide trình chiếu lẫn trang văn bản
- */
-export async function parsePptxPresentation(
-  file: File
-): Promise<{ slides: PresentationSlide[]; pages: ParsedPage[] }> {
-  const arrayBuffer = await file.arrayBuffer();
-
-  const binaryCheck = isBinaryOrCorrupted(arrayBuffer);
-  if (binaryCheck.isCorrupted) {
-    throw new Error(binaryCheck.reason);
-  }
-
-  const zip = await JSZip.loadAsync(arrayBuffer);
-  const slideFiles = Object.keys(zip.files).filter(
-    (path) => path.startsWith('ppt/slides/slide') && path.endsWith('.xml')
-  );
-
-  slideFiles.sort((a, b) => {
-    const numA = parseInt(a.match(/slide(\d+)\.xml/)?.[1] || '0', 10);
-    const numB = parseInt(b.match(/slide(\d+)\.xml/)?.[1] || '0', 10);
-    return numA - numB;
-  });
-
-  if (slideFiles.length === 0) {
-    throw new Error('Tệp PowerPoint .pptx không chứa slide nào.');
-  }
-
-  const slides: PresentationSlide[] = [];
-  const pages: ParsedPage[] = [];
-
-  for (let i = 0; i < slideFiles.length; i++) {
-    const xmlPath = slideFiles[i];
-    const xmlContent = await zip.files[xmlPath].async('text');
-    const slideNumMatch = xmlPath.match(/slide(\d+)\.xml/);
-    const slideNum = slideNumMatch ? parseInt(slideNumMatch[1], 10) : i + 1;
-
-    // Tách theo từng đoạn <a:p> để giữ cấu trúc dòng trên slide
-    const paragraphs = xmlContent.match(/<a:p\b[\s\S]*?<\/a:p>/g) || [];
-    const lines: string[] = [];
-    for (const para of paragraphs) {
-      const textTokens = para.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g) || [];
-      const lineText = textTokens
-        .map((t) => decodeXmlEntities(t.replace(/<[^>]+>/g, '')))
-        .join('')
-        .trim();
-      if (lineText) lines.push(lineText);
-    }
-
-    const slideTitle = lines[0] || `Slide ${i + 1}`;
-    const slideBody = lines.slice(1).join('\n');
-
-    // Đọc ghi chú diễn giả (speaker notes) nếu có
-    let notesText = '';
-    const notesFile = zip.file(`ppt/notesSlides/notesSlide${slideNum}.xml`);
-    if (notesFile) {
-      const notesXml = await notesFile.async('text');
-      const noteTokens = notesXml.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g) || [];
-      notesText = noteTokens
-        .map((t) => decodeXmlEntities(t.replace(/<[^>]+>/g, '').trim()))
-        .filter((t) => t && !/^\d+$/.test(t))
-        .join(' ')
-        .trim();
-    }
-
-    const fullSlideText = lines.join('\n');
-    slides.push({
-      id: `slide-${i + 1}-${Date.now()}`,
-      slideNumber: i + 1,
-      title: slideTitle,
-      body: slideBody || (lines.length === 1 ? '' : '(Slide hình ảnh hoặc không có văn bản)'),
-      notes: notesText || undefined,
-    });
-
-    pages.push({
-      id: `slide-${i + 1}-${Date.now()}`,
-      pageNumber: i + 1,
-      title: `Slide ${i + 1}: ${slideTitle}`,
-      text: fullSlideText
-        ? `## ${slideTitle}\n\n${slideBody || ''}`
-        : `## Slide ${i + 1}\n\n(Slide hình ảnh hoặc không có văn bản)`,
-    });
-  }
-
-  return { slides, pages };
-}
-
-/**
- * Bóc tách tệp PowerPoint .pptx bằng JSZip trích xuất văn bản từng slide
- */
-export async function parsePptxFile(file: File): Promise<ParsedPage[]> {
-  const { pages } = await parsePptxPresentation(file);
-  return pages;
-}
-
-/**
  * Bộ phân tích tệp tải lên dùng chung cho cả nút Tải lên và thao tác kéo-thả vào bàn học.
  * Đảm bảo .docx, .pptx, .pdf, .xlsx, ảnh và văn bản được xử lý đồng nhất, chặn tuyệt đối tệp nhị phân đọc nhầm thành text.
  */
@@ -483,49 +322,16 @@ export async function parseUploadedDocumentFile(
 
   const isPdf = fileTypeMime === 'application/pdf' || ext === 'pdf';
   const isDocx = ext === 'docx' || fileTypeMime.includes('wordprocessingml');
-  const isPptx = ext === 'pptx' || fileTypeMime.includes('presentationml');
-  const isSpreadsheet =
-    ext === 'xlsx' ||
-    ext === 'xls' ||
-    ext === 'csv' ||
-    ext === 'ods' ||
-    fileTypeMime.includes('spreadsheetml') ||
-    fileTypeMime === 'text/csv' ||
-    fileTypeMime === 'application/vnd.ms-excel';
   const isImage = fileTypeMime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(fileName);
   const isText = fileTypeMime.includes('text') || ext === 'md' || ext === 'txt';
 
-  if (ext === 'doc' || ext === 'ppt') {
+  if (ext === 'doc') {
     throw new Error(
-      `Định dạng ${ext === 'doc' ? 'Word .doc' : 'PowerPoint .ppt'} cũ (97-2003) chưa được hỗ trợ trực tiếp. Vui lòng lưu sang .${ext === 'doc' ? 'docx' : 'pptx'} hoặc .pdf rồi tải lại.`
+      'Định dạng Word .doc cũ (97-2003) chưa được hỗ trợ trực tiếp. Vui lòng lưu sang .docx hoặc .pdf rồi tải lại.'
     );
   }
 
   const title = formattedTitle || formatUploadedDocTitle(fileName, isImage, file.lastModified);
-
-  if (isSpreadsheet) {
-    const { sheets, pages } = await parseSpreadsheetFile(file);
-    return {
-      title,
-      pages,
-      fileType: 'SPREADSHEET',
-      fileSize: fileSizeStr,
-      kind: 'spreadsheet',
-      sheets,
-    };
-  }
-
-  if (isPptx) {
-    const { slides, pages } = await parsePptxPresentation(file);
-    return {
-      title,
-      pages,
-      fileType: 'PRESENTATION',
-      fileSize: fileSizeStr,
-      kind: 'presentation',
-      slides,
-    };
-  }
 
   if (isPdf) {
     const pdfPages = await parsePdfFile(file);
@@ -625,11 +431,5 @@ export async function parseUploadedDocumentResult(
   formattedTitle: string
 ): Promise<UploadedParseResult> {
   const parsed = await parseUploadedDocumentFile(file, formattedTitle);
-  if (parsed.kind === 'spreadsheet' && parsed.sheets) {
-    return { kind: 'spreadsheet', sheets: parsed.sheets, pages: parsed.pages };
-  }
-  if (parsed.kind === 'presentation' && parsed.slides) {
-    return { kind: 'presentation', slides: parsed.slides, pages: parsed.pages };
-  }
   return { kind: 'document', pages: parsed.pages };
 }

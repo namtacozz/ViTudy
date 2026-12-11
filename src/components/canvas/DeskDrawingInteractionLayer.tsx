@@ -18,10 +18,6 @@ export function DeskDrawingInteractionLayer() {
     setStickyCreationTemplate,
     addStickyNote,
     addBook,
-    addCodeBlock,
-    addMindMapNode,
-    addSticker,
-    addArtboard,
     startStroke, 
     appendPoint, 
     finishStroke,
@@ -56,7 +52,7 @@ export function DeskDrawingInteractionLayer() {
   } | null>(null);
 
   const isHighlighter = activeTool === 'highlighter';
-  const isPen = activeTool === 'pen' || activeTool === 'smart_shape';
+  const isPen = activeTool === 'pen';
   const isEraser = activeTool === 'eraser';
   const isAreaEraser = activeTool === 'area_eraser';
   const isCreateNote = activeTool === 'create_note';
@@ -493,16 +489,8 @@ export function DeskDrawingInteractionLayer() {
         const noteText = template?.text || '';
         const noteColor = template?.color || stickyCreationColor || '#fef08a';
 
-        if (template?.itemType === 'code_block') {
-          addCodeBlock(template.codeSnippet || '', finalX, finalY, template.codeLanguage || 'javascript');
-        } else if (template?.itemType === 'mind_map') {
-          addMindMapNode(template.text || '', finalX, finalY, undefined, template.mindMapColor || '#a855f7');
-        } else if (template?.itemType === 'sticker' && template.stickerData) {
-          addSticker(template.stickerData, finalX, finalY, finalW, finalH);
-        } else if (template?.itemType === 'book') {
+        if (template?.itemType === 'book') {
           addBook(template.title || 'Sổ tay bài học', finalX, finalY, template.coverColor || 'brown', template.pages);
-        } else if (template?.itemType === 'artboard') {
-          addArtboard(finalX, finalY, finalW, finalH);
         } else {
           addStickyNote(noteText, finalX, finalY, noteColor, finalW, finalH);
         }
@@ -592,17 +580,8 @@ export function DeskDrawingInteractionLayer() {
     }
 
     const { typeLabel, itemType } = stickyCreationTemplate;
-    if (itemType === 'code_block' || typeLabel.includes('Code')) {
-      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="%23060b1c" stroke="%2338bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3" fill="%23060b1c"/><polyline points="8 10 5 12 8 14"/><polyline points="16 10 19 12 16 14"/><line x1="13" x2="11" y1="8" y2="16"/></svg>`;
-    }
     if (typeLabel.includes('Table')) {
       return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="%23f8fafc" stroke="%23E0562D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3" fill="%23f8fafc"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>`;
-    }
-    if (itemType === 'mind_map' || typeLabel.includes('Mind')) {
-      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="%23faf5ff" stroke="%23a855f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5" fill="%23faf5ff"/><circle cx="12" cy="12" r="1.5" fill="%23a855f7"/></svg>`;
-    }
-    if (itemType === 'sticker' || typeLabel.includes('Hình dán')) {
-      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="%23fef9c3" stroke="%23eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8.5 22 9.5 17 14.5 18.5 21.5 12 18 5.5 21.5 7 14.5 2 9.5 9 8.5" fill="%23fef08a"/></svg>`;
     }
     if (itemType === 'book' || typeLabel.includes('Bìa da') || typeLabel.includes('bìa da') || typeLabel.includes('Sách')) {
       return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="%235c3920" stroke="%23f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 2v20"/><path d="M10 7h6"/><path d="M10 11h6"/></svg>`;
@@ -673,7 +652,6 @@ export function DeskDrawingInteractionLayer() {
             {isCreateNote && (stickyCreationTemplate
               ? `Nhấp chuột vào bất kỳ vị trí nào trên bàn học để đặt: ${stickyCreationTemplate.typeLabel}`
               : 'Kéo thả chuột trên mặt bàn để tạo tờ note theo kích thước tùy ý (hoặc nhấp chuột để đặt note chuẩn)')}
-            {activeTool === 'smart_shape' && 'Vẽ thông minh: Hãy phác thảo hình tròn, vuông, elip hoặc tam giác để AI tự động uốn nắn'}
             {activeTool === 'pen' && (isFingerDrawingEnabled ? 'Bút vẽ: Dùng 1 ngón hoặc bút để vẽ • Dùng 2 ngón để zoom/pan' : 'Bút vẽ (Stylus Only): Chỉ vẽ bằng bút cảm ứng • Dùng ngón tay để zoom/pan')}
             {activeTool === 'highlighter' && 'Bút dạ quang: Đánh dấu làm nổi bật tài liệu'}
             {activeTool === 'eraser' && 'Tẩy chạm: Nhấp chuột vào nét vẽ để xóa'}

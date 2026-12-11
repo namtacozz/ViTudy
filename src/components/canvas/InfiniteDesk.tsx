@@ -7,19 +7,9 @@ import { DeskGrid } from './DeskGrid';
 import { PaperSheet } from '../objects/PaperSheet';
 import { BookSpread } from '../objects/BookSpread';
 import { StickyNoteItem } from '../objects/StickyNoteItem';
-import { CodeBlockItem } from '../objects/CodeBlockItem';
-import { MindMapNodeItem } from '../objects/MindMapNodeItem';
-import { StickerItem } from '../objects/StickerItem';
-import { SpreadsheetItem } from '../objects/SpreadsheetItem';
-import { PresentationItem } from '../objects/PresentationItem';
-import { VoiceNoteItem } from '../objects/VoiceNoteItem';
-import { FourCornerArtboard } from '../objects/FourCornerArtboard';
-import { BoardGameArena } from '../objects/BoardGameArena';
-import { MindMapConnectors } from './MindMapConnectors';
 import { VisualLinkThreads } from './VisualLinkThreads';
 import { DeskDrawingCanvas } from './DeskDrawingCanvas';
 import { DeskDrawingInteractionLayer } from './DeskDrawingInteractionLayer';
-import { MultiplayerCursorsLayer } from './MultiplayerCursorsLayer';
 import { isItemVisible } from '@/lib/viewportCulling';
 import { parseUploadedDocumentFile } from '@/services/OfficeParserService';
 
@@ -484,21 +474,11 @@ export function InfiniteDesk() {
       try {
         const parsed = await parseUploadedDocumentFile(file);
         if (parsed.pages.length > 0) {
-          if (parsed.kind === 'spreadsheet' && parsed.sheets) {
-            addUploadedDocument(parsed.title, parsed.pages, {
-              spreadsheetData: { sheets: parsed.sheets, activeSheetIndex: 0 },
-            });
-          } else if (parsed.kind === 'presentation' && parsed.slides) {
-            addUploadedDocument(parsed.title, parsed.pages, {
-              presentationData: { slides: parsed.slides, currentSlideIndex: 0 },
-            });
-          } else {
-            addUploadedDocument(parsed.title, parsed.pages);
-          }
+          addUploadedDocument(parsed.title, parsed.pages);
         }
       } catch (err: any) {
         console.error('Lỗi nạp tệp kéo thả vào bàn học:', err);
-        alert(err.message || `Không thể nạp tệp ${file.name}. Vui lòng thử lại với định dạng PDF, DOCX, PPTX, hình ảnh hoặc TXT.`);
+        alert(err.message || `Không thể nạp tệp ${file.name}. Vui lòng thử lại với định dạng PDF, DOCX hoặc TXT.`);
       }
     }
   };
@@ -566,8 +546,8 @@ export function InfiniteDesk() {
               {
                 x: item.x,
                 y: item.y,
-                width: item.width || (item.type === 'book' ? 980 : item.type === 'spreadsheet' ? 580 : item.type === 'presentation' ? 620 : item.type === 'paper' ? 480 : item.type === 'voice_note' ? 340 : 260),
-                height: item.height || (item.type === 'book' ? 640 : (item.type === 'spreadsheet' || item.type === 'presentation') ? 400 : item.type === 'paper' ? 640 : item.type === 'voice_note' ? 76 : 260),
+                width: item.width || (item.type === 'book' ? 980 : item.type === 'paper' ? 480 : 260),
+                height: item.height || (item.type === 'book' ? 640 : item.type === 'paper' ? 640 : 260),
                 rotation: item.rotation,
               },
               {
@@ -591,44 +571,14 @@ export function InfiniteDesk() {
           if (item.type === 'sticky_note') {
             return <StickyNoteItem key={item.id} item={item} isSelected={isSelected} />;
           }
-          if (item.type === 'code_block') {
-            return <CodeBlockItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'mind_map') {
-            return <MindMapNodeItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'sticker') {
-            return <StickerItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'spreadsheet') {
-            return <SpreadsheetItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'presentation') {
-            return <PresentationItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'voice_note') {
-            return <VoiceNoteItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'artboard') {
-            return <FourCornerArtboard key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'board_game') {
-            return <BoardGameArena key={item.id} item={item} isSelected={isSelected} />;
-          }
           return null;
         })}
-
-        {/* Dynamic Branch Lines Connecting Mind Map Parent and Child Nodes */}
-        <MindMapConnectors />
 
         {/* Freehand Drawing & Highlighter Strokes Layer */}
         <DeskDrawingCanvas />
 
         {/* Physical Detective Red String Threads on TOP of items and pins */}
         <VisualLinkThreads />
-
-        {/* Live Multiplayer Cursors */}
-        <MultiplayerCursorsLayer />
       </div>
 
       {/* Top-Level Full-Screen Drawing, Creation & Eraser Layer */}

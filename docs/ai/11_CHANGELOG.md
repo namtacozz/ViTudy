@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-11 19:15 — main (Tinh Gọn Dự Án Về Chuẩn MVP Core)
+- Task: Rà soát và tinh gọn toàn bộ dự án ViTudy về đúng chuẩn MVP tập trung vào vòng lặp cốt lõi (Bàn học 2.5D + 4 vật thể học tập + Inteline & STudy AI/Non-AI + Chợ KnowInherit 85/15 + Thanh toán VietQR + Dashboard + Mobile Companion).
+- Changed:
+  - `src/app/layout.tsx`, `src/app/page.tsx`, `src/types/studyspace.ts`, `src/context/AuthContext.tsx`, `src/context/StudySpaceContext.tsx`, `src/lib/supabase.ts`: Gỡ bỏ hoàn toàn các provider, type, state và nhánh code của BoardGame, Pet Mascot, Social/Friends/Multiplayer/WebRTC, Discord Activity, Pomodoro, SmartShape và các vật thể bàn học phụ.
+  - `src/components/canvas/`, `src/components/hud/`, `src/components/home/HomePage.tsx`, `src/services/OfficeParserService.ts`, `src/services/StudySpaceService.ts`: Dọn sạch UI/parser/serialization thừa; giữ nguyên 4 vật thể cốt lõi (`BookSpread`, `PaperSheet`, `StickyNoteItem`, `ExamQuizCard`), vẽ bút/highlight, Chợ KnowInherit, VietQR, Dashboard, Mobile Companion.
+  - `package.json`: Gỡ `@discord/embedded-app-sdk`, `xlsx`, `tesseract.js`, `three`, `@types/three`, `cannon-es` (-41 packages).
+  - `AGENTS.md`: Cô đọng từ 149.1 KB xuống 8.98 KB (< 18 KB cap).
+- Removed: 67 tệp/thư mục ngoài MVP (`BoardGameArena`, `pet/`, `social/`, `VoiceNoteItem`, `FourCornerArtboard`, `PresentationItem`, `SpreadsheetItem`, `StickerItem`, `CodeBlockItem`, `MindMapNodeItem`, `Pomodoro`, `discord/`, `about/`, `faq/`, `privacy/`, `terms/`, `landing/`, `onboarding/`, `DebugOverlay`, `soundFx`, `scratch/`) và 69 script tạm trong `scripts/` (giữ `build-pages.mjs` và `gen-docs-index.ts`). `src/` giảm từ 215 tệp xuống 135 tệp (32,493 dòng).
+- Verified by: `npx tsc --noEmit` (0 lỗi), `pnpm test` (25/25 files, 86/86 tests pass), `pnpm run build:pages`, `pnpm run docs:check`.
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-11-26 18:19 — uncommitted (Tối Ưu Di Chuyển Bàn Học & Pinch-Zoom Theo GreenLearn)
 - Task: Đồng bộ hoàn chỉnh cơ chế di chuyển, pan và pinch-zoom bàn học từ GreenLearn (`InfiniteDesk.tsx`) với `requestAnimationFrame` batching, Pointer Events đa điểm, chặn zoom trình duyệt iOS/trackpad và giữ nguyên các vật thể riêng của ViTudy.
 - Changed:

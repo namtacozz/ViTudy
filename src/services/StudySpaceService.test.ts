@@ -51,16 +51,16 @@ describe('StudySpaceService', () => {
     expect(restored.pages).toEqual(sampleItem.pages);
   });
 
-  it('ensureUUID is deterministic for legacy IDs and sticker/gif/emoji round-trips cleanly', () => {
-    const u1 = ensureUUID('sticker-1731500000000');
-    const u2 = ensureUUID('sticker-1731500000000');
+  it('ensureUUID is deterministic for legacy IDs', () => {
+    const u1 = ensureUUID('note-1731500000000');
+    const u2 = ensureUUID('note-1731500000000');
     expect(u1).toBe(u2);
     expect(u1).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
 
-    const emojiSticker: DeskItem = {
-      id: 'sticker-1731500000000',
-      type: 'sticker',
-      title: 'Smile',
+    const stickyNote: DeskItem = {
+      id: 'note-1731500000000',
+      type: 'sticky_note',
+      title: 'Ghi chú ôn tập',
       x: 100,
       y: 200,
       rotation: 0,
@@ -69,14 +69,15 @@ describe('StudySpaceService', () => {
       pageCount: 1,
       currentPageIndex: 0,
       pages: [],
-      width: 100,
-      height: 100,
-      stickerData: { type: 'emoji', name: 'Smile', content: '😄', url: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f604.svg' },
+      width: 220,
+      height: 200,
+      stickyText: 'Công thức đạo hàm cơ bản',
+      stickyColor: '#fef08a',
     };
 
-    const row = deskItemToRow(emojiSticker, 'space-123');
+    const row = deskItemToRow(stickyNote, 'space-123');
     const restored = rowToDeskItem(row as any, []);
     expect(restored.id).toBe(u1);
-    expect(restored.stickerData).toEqual(emojiSticker.stickerData);
+    expect(restored.stickyText).toBe('Công thức đạo hàm cơ bản');
   });
 });

@@ -3,14 +3,11 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { DeskItem, StudySpace, CanvasTransform, PageContent, IntelineThread, DrawingStroke } from '@/types/studyspace';
 import { INITIAL_SPACES } from '@/data/mockSpaces';
-import { recognizeSmartShape, recognizeSmartShapeDetailed } from '@/utils/smartShape';
 import { useAuth } from '@/hooks/useAuth';
 import { StudySpaceService, ensureUUID } from '@/services/StudySpaceService';
 import { sanitizeDocumentText } from '@/services/OfficeParserService';
 import { OfflineQueue } from '@/services/OfflineQueue';
 import { activeStrokeStore } from '@/lib/activeStrokeStore';
-import { useRealtimeMultiplayer, PeerUser, DeskAction, VoiceSignal } from '@/hooks/useRealtimeMultiplayer';
-import { useWebRtcVoiceChat } from '@/hooks/useWebRtcVoiceChat';
 
 export interface CreationPlacementTemplate {
   itemType?: import('@/types/studyspace').ItemType;
@@ -19,21 +16,9 @@ export interface CreationPlacementTemplate {
   width?: number;
   height?: number;
   typeLabel: string;
-  codeSnippet?: string;
-  codeLanguage?: string;
-  mindMapColor?: string;
-  mindMapParentId?: string;
-  mindMapShape?: 'pill' | 'rectangle' | 'cloud';
   title?: string;
   coverColor?: string;
   pages?: { title?: string; text: string; image?: string }[];
-  stickerData?: {
-    type: 'emoji' | 'sticker' | 'gif';
-    name: string;
-    content: string;
-    url?: string;
-    isSvg?: boolean;
-  };
 }
 
 interface StudySpaceContextType {
@@ -90,14 +75,8 @@ interface StudySpaceContextType {
   addBook: (title?: string, x?: number, y?: number, coverColor?: string, initialPages?: { title?: string; text: string; image?: string }[]) => string;
   addUploadedDocument: (
     title: string,
-    pages: { title?: string; text: string; image?: string }[],
-    options?: {
-      spreadsheetData?: import('@/types/studyspace').SpreadsheetData;
-      presentationData?: import('@/types/studyspace').PresentationData;
-    }
+    pages: { title?: string; text: string; image?: string }[]
   ) => void;
-  addSpreadsheet: (title?: string, sheets?: import('@/types/studyspace').SpreadsheetSheet[]) => string;
-  addPresentation: (title?: string, slides?: import('@/types/studyspace').PresentationSlide[]) => string;
   addMarketItemToSpace: (spaceId: string, marketItem: import('@/data/marketMockData').MarketItem) => void;
   removeDeskItem: (id: string) => void;
   setSearchQuery: (query: string) => void;
@@ -113,37 +92,10 @@ interface StudySpaceContextType {
   setStickyCreationColor: (color: string | null) => void;
   stickyCreationTemplate: CreationPlacementTemplate | null;
   setStickyCreationTemplate: (template: CreationPlacementTemplate | null) => void;
-  addCodeBlock: (snippet?: string, x?: number, y?: number, language?: string) => string;
-  addMindMapNode: (text?: string, x?: number, y?: number, parentId?: string, color?: string) => string;
-  addSticker: (
-    sticker: { type: 'emoji' | 'sticker' | 'gif'; name: string; content: string; url?: string; isSvg?: boolean; width?: number; height?: number },
-    x?: number,
-    y?: number,
-    customWidth?: number,
-    customHeight?: number
-  ) => string;
-  addArtboard: (
-    x?: number,
-    y?: number,
-    width?: number,
-    height?: number,
-    initialAsset?: import('@/types/boardgame').SavedDrawingAsset
-  ) => string;
-  updateArtboard: (id: string, asset: import('@/types/boardgame').SavedDrawingAsset) => void;
-  addBoardGame: (pkg: import('@/types/boardgame').BoardGamePackage, x?: number, y?: number) => string;
-  updateBoardGame: (id: string, pkg: import('@/types/boardgame').BoardGamePackage) => void;
-  activeGamePenTool: import('@/types/boardgame').GamePenTool;
-  setActiveGamePenTool: (tool: import('@/types/boardgame').GamePenTool) => void;
-  addVoiceNote: (voiceData: import('@/types/studyspace').VoiceNoteData, x?: number, y?: number) => string;
-  updateVoiceNoteTranscript: (id: string, transcript: string) => void;
-  updateCodeBlock: (id: string, snippet: string, language?: string) => void;
-  updateMindMapNode: (id: string, text: string, color?: string, shape?: 'pill' | 'rectangle' | 'cloud') => void;
   strokes: import('@/types/studyspace').DrawingStroke[];
   currentStroke: import('@/types/studyspace').DrawingStroke | null;
   startStroke: (point: { x: number; y: number }, color: string, width: number, isHighlighter: boolean) => void;
   appendPoint: (point: { x: number; y: number }) => void;
-  snapCurrentStroke: () => import('@/utils/smartShape').RecognizedShapeResult | null;
-  revertCurrentStroke: () => void;
   finishStroke: () => void;
   cancelStroke: () => void;
   isFingerDrawingEnabled: boolean;
@@ -178,33 +130,6 @@ interface StudySpaceContextType {
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   saveCurrentSpaceImmediately: (isManual?: boolean) => Promise<boolean>;
   isDeskReady: boolean;
-  // Multiplayer Realtime Synchronized State
-  multiplayerPeers: PeerUser[];
-  isMultiplayerConnected: boolean;
-  multiplayerRoomId: string | null;
-  isMultiplayerHost: boolean;
-  multiplayerPermission: 'view_only' | 'edit';
-  setMultiplayerPermission: (perm: 'view_only' | 'edit') => void;
-  startHostingRoom: (customRoomId?: string, permission?: 'view_only' | 'edit') => string;
-  joinMultiplayerRoom: (roomId: string, permission?: 'view_only' | 'edit') => void;
-  leaveMultiplayerRoom: () => void;
-  broadcastDeskAction: (action: DeskAction) => void;
-  isFollowPresenter: boolean;
-  setIsFollowPresenter: React.Dispatch<React.SetStateAction<boolean>>;
-  isViewerSession: () => boolean;
-  isViewer: boolean;
-  // WebRTC Voice Chat State & Controls
-  isMicOn: boolean;
-  isMuted: boolean;
-  isDeafened: boolean;
-  isSpeaking: boolean;
-  speakingPeers: Record<string, boolean>;
-  peerAudioVolumes: Record<string, number>;
-  setPeerAudioVolume: (peerId: string, volume: number) => void;
-  toggleMic: () => Promise<void>;
-  toggleMute: () => void;
-  toggleDeafen: () => void;
-  micError: string | null;
 }
 
 const DEFAULT_TRANSFORM: CanvasTransform = {
@@ -239,13 +164,10 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
   const [maxZIndex, setMaxZIndex] = useState(20);
   const [isViewRotateMode, setIsViewRotateMode] = useState(false);
 
-  const isApplyingRemoteAction = useRef(false);
-  const syncedRemoteSpaceRef = useRef<{ items: DeskItem[]; strokes: DrawingStroke[]; spaceName?: string } | null>(null);
   const spacesRef = useRef<StudySpace[]>(spaces);
   useEffect(() => { spacesRef.current = spaces; }, [spaces]);
   const activeSpaceIdRef = useRef<string>(activeSpaceId);
   useEffect(() => { activeSpaceIdRef.current = activeSpaceId; }, [activeSpaceId]);
-  const broadcastDeskActionRef = useRef<(action: DeskAction) => void>(() => {});
 
   // Focus Reading Mode state
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
@@ -333,7 +255,6 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
 
   // Drawing & Note creation tools state
   const [activeTool, setActiveTool] = useState<import('@/types/studyspace').ActiveToolType>('cursor');
-  const [activeGamePenTool, setActiveGamePenTool] = useState<import('@/types/boardgame').GamePenTool>('select');
   const [penColor, setPenColor] = useState<string>('#2563eb');
   const [penWidthLevel, setPenWidthLevel] = useState<'small' | 'medium' | 'large'>('medium');
   const [stickyCreationColor, setStickyCreationColor] = useState<string | null>(null);
@@ -343,300 +264,12 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => { strokesRef.current = strokes; }, [strokes]);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
-  const currentUserName = profile?.display_name
-    || (typeof window !== 'undefined' ? (localStorage.getItem('vitudy_nickname') || localStorage.getItem('greenlearn_nickname')) : '')
-    || (user?.email ? user.email.split('@')[0] : 'Bạn học');
-
-  const handleRemoteDeskAction = useCallback((action: DeskAction) => {
-    isApplyingRemoteAction.current = true;
-    try {
-      const curSpaceId = activeSpaceIdRef.current;
-      switch (action.type) {
-        case 'ITEM_MOVE': {
-          const { id, x, y } = action.payload;
-          setSpaces(prev => prev.map(s => {
-            if (s.id !== curSpaceId) return s;
-            return { ...s, items: s.items.map(it => it.id === id ? { ...it, x, y } : it) };
-          }));
-          break;
-        }
-        case 'ITEM_ROTATE': {
-          const { id, rotation } = action.payload;
-          setSpaces(prev => prev.map(s => {
-            if (s.id !== curSpaceId) return s;
-            return { ...s, items: s.items.map(it => it.id === id ? { ...it, rotation } : it) };
-          }));
-          break;
-        }
-        case 'PAGE_TURN': {
-          const { id, pageIndex } = action.payload;
-          setSpaces(prev => prev.map(s => {
-            if (s.id !== curSpaceId) return s;
-            return { ...s, items: s.items.map(it => it.id === id ? { ...it, currentPageIndex: pageIndex } : it) };
-          }));
-          break;
-        }
-        case 'ADD_ITEM': {
-          const { item } = action.payload;
-          setSpaces(prev => prev.map(s => {
-            if (s.id !== curSpaceId) return s;
-            if (s.items.some(it => it.id === item.id)) return s;
-            return { ...s, items: [...s.items, item] };
-          }));
-          break;
-        }
-        case 'DELETE_ITEM': {
-          const { id } = action.payload;
-          setSpaces(prev => prev.map(s => {
-            if (s.id !== curSpaceId) return s;
-            return { ...s, items: s.items.filter(it => it.id !== id) };
-          }));
-          break;
-        }
-        case 'UPDATE_ITEM_TEXT': {
-          const { id, text } = action.payload;
-          setSpaces(prev => prev.map(s => {
-            if (s.id !== curSpaceId) return s;
-            return { ...s, items: s.items.map(it => it.id === id ? { ...it, stickyText: text } : it) };
-          }));
-          break;
-        }
-        case 'DRAW_STROKE': {
-          const { stroke } = action.payload;
-          setStrokes(prev => {
-            if (prev.some(st => st.id === stroke.id)) return prev;
-            return [...prev, stroke];
-          });
-          break;
-        }
-        case 'CLEAR_STROKES': {
-          setStrokes([]);
-          break;
-        }
-        case 'REMOVE_STROKE': {
-          const { id } = action.payload;
-          setStrokes(prev => prev.filter(st => st.id !== id));
-          break;
-        }
-        case 'SYNC_SPACE_ITEMS': {
-          const { items, spaceName } = action.payload as any;
-          const targetId = activeSpaceIdRef.current;
-          if (Array.isArray(items)) {
-            syncedRemoteSpaceRef.current = {
-              ...(syncedRemoteSpaceRef.current || { strokes: [] }),
-              items: [...items],
-              spaceName: spaceName || syncedRemoteSpaceRef.current?.spaceName
-            };
-            setSpaces(prev => {
-              const exists = prev.some(s => s.id === targetId);
-              const friendlyName = spaceName ? (spaceName.startsWith('Bàn học nhóm') ? spaceName : `Bàn học cùng bạn: ${spaceName}`) : undefined;
-              if (exists) {
-                return prev.map(s => s.id !== targetId ? s : { ...s, name: friendlyName || s.name, items: [...items] });
-              }
-              return [{
-                id: targetId,
-                name: friendlyName || `Bàn học nhóm (${targetId.slice(-6).toUpperCase()})`,
-                subject: 'Học nhóm trực tuyến',
-                description: 'Bàn học được chia sẻ trực tuyến cùng bạn học',
-                items: [...items],
-                threads: [],
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                lastOpenedAt: new Date().toISOString()
-              }, ...prev];
-            });
-          }
-          break;
-        }
-        case 'SYNC_SPACE_STROKES': {
-          const { strokes: chunkStrokes, isChunk, isFirstChunk } = action.payload as any;
-          if (Array.isArray(chunkStrokes)) {
-            if (isChunk && !isFirstChunk) {
-              setStrokes(prev => {
-                const existingIds = new Set(prev.map(s => s.id));
-                const newOnly = chunkStrokes.filter(s => !existingIds.has(s.id));
-                const merged = [...prev, ...newOnly];
-                if (syncedRemoteSpaceRef.current) syncedRemoteSpaceRef.current.strokes = merged;
-                return merged;
-              });
-            } else {
-              setStrokes([...chunkStrokes]);
-              if (syncedRemoteSpaceRef.current) syncedRemoteSpaceRef.current.strokes = [...chunkStrokes];
-            }
-          }
-          break;
-        }
-        case 'SYNC_SPACE_STATE': {
-          const { items, strokes: remoteStrokes, spaceName } = action.payload as any;
-          const targetId = activeSpaceIdRef.current;
-          if (Array.isArray(items)) {
-            syncedRemoteSpaceRef.current = {
-              items: [...items],
-              strokes: Array.isArray(remoteStrokes) ? [...remoteStrokes] : [],
-              spaceName: spaceName || syncedRemoteSpaceRef.current?.spaceName
-            };
-            setSpaces(prev => {
-              const exists = prev.some(s => s.id === targetId);
-              const friendlyName = spaceName ? (spaceName.startsWith('Bàn học nhóm') ? spaceName : `Bàn học cùng bạn: ${spaceName}`) : undefined;
-              if (exists) {
-                return prev.map(s => s.id !== targetId ? s : { ...s, name: friendlyName || s.name, items: [...items] });
-              }
-              return [{
-                id: targetId,
-                name: friendlyName || `Bàn học nhóm (${targetId.slice(-6).toUpperCase()})`,
-                subject: 'Học nhóm trực tuyến',
-                description: 'Bàn học được chia sẻ trực tuyến cùng bạn học',
-                items: [...items],
-                threads: [],
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                lastOpenedAt: new Date().toISOString()
-              }, ...prev];
-            });
-          }
-          if (Array.isArray(remoteStrokes)) setStrokes([...remoteStrokes]);
-          break;
-        }
-      }
-    } finally {
-      isApplyingRemoteAction.current = false;
-    }
-  }, []);
-
-  const handleRequestSpaceState = useCallback((requesterId?: string) => {
-    const curSpace = spacesRef.current.find(s => s.id === activeSpaceIdRef.current) || spacesRef.current[0];
-    const items = curSpace?.items || [];
-    const curStrokes = strokesRef.current || [];
-    const spaceName = curSpace?.name || 'Bàn học';
-    const spaceId = activeSpaceIdRef.current;
-
-    broadcastDeskActionRef.current({
-      type: 'SYNC_SPACE_ITEMS',
-      payload: { targetId: requesterId || 'all', spaceId, spaceName, items }
-    });
-
-    if (curStrokes.length === 0) {
-      broadcastDeskActionRef.current({
-        type: 'SYNC_SPACE_STROKES',
-        payload: { targetId: requesterId || 'all', strokes: [], isChunk: false }
-      });
-    } else {
-      const CHUNK_SIZE = 15;
-      for (let i = 0; i < curStrokes.length; i += CHUNK_SIZE) {
-        const chunk = curStrokes.slice(i, i + CHUNK_SIZE);
-        broadcastDeskActionRef.current({
-          type: 'SYNC_SPACE_STROKES',
-          payload: {
-            targetId: requesterId || 'all',
-            strokes: chunk,
-            isChunk: true,
-            isFirstChunk: i === 0,
-            chunkIndex: Math.floor(i / CHUNK_SIZE),
-            totalChunks: Math.ceil(curStrokes.length / CHUNK_SIZE)
-          }
-        });
-      }
-    }
-
-    broadcastDeskActionRef.current({
-      type: 'SYNC_SPACE_STATE',
-      payload: { targetId: requesterId || 'all', spaceId, spaceName, items, strokes: curStrokes.slice(0, 30) }
-    });
-  }, []);
-
-  const incomingVoiceSignalHandlerRef = useRef<((senderId: string, signal: VoiceSignal) => void) | null>(null);
-  const handleIncomingVoiceSignal = useCallback((senderId: string, signal: VoiceSignal) => {
-    incomingVoiceSignalHandlerRef.current?.(senderId, signal);
-  }, []);
-
-  const realtimeMultiplayer = useRealtimeMultiplayer({
-    spaceId: activeSpaceId,
-    currentUserName,
-    transform,
-    onDeskAction: handleRemoteDeskAction,
-    onRequestSpaceState: handleRequestSpaceState,
-    onVoiceSignal: handleIncomingVoiceSignal
-  });
-
-  const voiceChat = useWebRtcVoiceChat({
-    currentUserId: realtimeMultiplayer.userId,
-    peers: realtimeMultiplayer.peers,
-    isConnected: realtimeMultiplayer.isConnected,
-    sendVoiceSignal: realtimeMultiplayer.sendVoiceSignal,
-    broadcastVoiceState: realtimeMultiplayer.broadcastVoiceState
-  });
-
-  useEffect(() => {
-    incomingVoiceSignalHandlerRef.current = voiceChat.handleIncomingSignal;
-  }, [voiceChat.handleIncomingSignal]);
-
-  const {
-    peers: multiplayerPeers,
-    isConnected: isMultiplayerConnected,
-    roomId: multiplayerRoomId,
-    isHost: isMultiplayerHost,
-    roomPermission: multiplayerPermission,
-    setRoomPermission: setMultiplayerPermission,
-    startHostingRoom,
-    joinRoom: rawJoinMultiplayerRoom,
-    leaveRoom: leaveMultiplayerRoom,
-    broadcastDeskAction,
-    isFollowPresenter,
-    setIsFollowPresenter
-  } = realtimeMultiplayer;
-
-  const isViewerSession = useCallback((): boolean => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const roomParam = params.get('room');
-      const roleParam = params.get('role');
-      const permParam = params.get('perm');
-      if (roomParam) {
-        const isHostedLocally = localStorage.getItem('vitudy_hosted_room_' + roomParam) === 'true';
-        if (!isHostedLocally && (roleParam === 'viewer' || permParam === 'view_only' || multiplayerPermission === 'view_only')) {
-          return true;
-        }
-      }
-    }
-    const inRoom = isMultiplayerConnected || Boolean(multiplayerRoomId);
-    if (inRoom && !isMultiplayerHost && multiplayerPermission === 'view_only') {
-      return true;
-    }
-    return false;
-  }, [isMultiplayerConnected, multiplayerRoomId, isMultiplayerHost, multiplayerPermission]);
-
-  const isViewer = isViewerSession();
-
-  const joinMultiplayerRoom = useCallback((roomId: string, permission: 'view_only' | 'edit' = 'view_only') => {
-    rawJoinMultiplayerRoom(roomId, permission);
-    setActiveSpaceId(roomId);
-    setSpaces(prev => {
-      if (prev.some(s => s.id === roomId)) return prev;
-      return [{
-        id: roomId,
-        name: `Bàn học nhóm (${roomId.slice(-6).toUpperCase()})`,
-        subject: 'Học nhóm trực tuyến',
-        description: `Bàn học đồng bộ cùng bạn qua phòng ${roomId}`,
-        items: [],
-        threads: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastOpenedAt: new Date().toISOString()
-      }, ...prev];
-    });
-  }, [rawJoinMultiplayerRoom]);
-
-  useEffect(() => {
-    broadcastDeskActionRef.current = broadcastDeskAction;
-  }, [broadcastDeskAction]);
-
   // Auto-flush offline queue when back online
   useEffect(() => {
     return OfflineQueue.initAutoFlush();
   }, []);
 
   const startStroke = (point: { x: number; y: number }, color: string, width: number, isHighlighter: boolean) => {
-    if (isViewerSession()) return;
     const strokeId =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
@@ -654,53 +287,12 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     activeStrokeStore.appendPoint(point);
   };
 
-  const snapCurrentStroke = (): import('@/utils/smartShape').RecognizedShapeResult | null => {
-    const prev = activeStrokeStore.getStroke();
-    if (!prev || prev.points.length < 5) return null;
-    const res = recognizeSmartShapeDetailed(prev.points);
-    if (res.shape !== 'none') {
-      activeStrokeStore.setStroke({
-        ...prev,
-        points: res.points,
-        originalPoints: prev.originalPoints || [...prev.points],
-        isSmartShape: true,
-        shapeType: res.shape
-      });
-      return res;
-    }
-    return null;
-  };
-
-  const revertCurrentStroke = () => {
-    const prev = activeStrokeStore.getStroke();
-    if (!prev || !prev.originalPoints) return;
-    activeStrokeStore.setStroke({
-      ...prev,
-      points: prev.originalPoints,
-      originalPoints: undefined,
-      isSmartShape: false,
-      shapeType: undefined
-    });
-  };
-
   const finishStroke = () => {
     const prev = activeStrokeStore.getStroke();
     activeStrokeStore.setStroke(null);
     if (prev && prev.points.length > 1) {
-      let finalPoints = prev.points;
-      let isSmart = prev.isSmartShape ?? false;
-      let origPts = prev.originalPoints;
-      let sType = prev.shapeType;
-
-      if (activeTool === 'smart_shape' && !isSmart) {
-        const res = recognizeSmartShapeDetailed(prev.points);
-        if (res.shape !== 'none') {
-          finalPoints = res.points;
-          isSmart = true;
-          origPts = [...prev.points];
-          sType = res.shape;
-        }
-      }
+      const finalPoints = prev.points;
+      const origPts = prev.originalPoints;
 
       // Check if stroke started over a desk document (book, paper, or sticky note)
       const curSpace = spaces.find(s => s.id === activeSpaceId) || spaces[0];
@@ -749,9 +341,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
         ...prev,
         points: targetItem ? localPoints : finalPoints,
         attachedToItemId: targetItem ? targetItem.id : undefined,
-        isSmartShape: isSmart,
-        originalPoints: targetItem ? localOriginalPoints : origPts,
-        shapeType: sType
+        originalPoints: targetItem ? localOriginalPoints : origPts
       };
 
       setStrokes(s => {
@@ -764,9 +354,6 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
         } catch {}
         return updatedStrokes;
       });
-      if (!isApplyingRemoteAction.current) {
-        broadcastDeskActionRef.current({ type: 'DRAW_STROKE', payload: { stroke: newStroke } });
-      }
     }
   };
 
@@ -808,17 +395,6 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
         return prev;
       }
       const last = prev[prev.length - 1];
-      // If the last stroke was beautified by smart shape, restore its original hand-drawn stroke on first undo
-      if (last.isSmartShape && last.originalPoints && last.originalPoints.length > 0) {
-        const revertedStroke: import('@/types/studyspace').DrawingStroke = {
-          ...last,
-          points: last.originalPoints,
-          isSmartShape: false,
-          originalPoints: undefined,
-          shapeType: undefined
-        };
-        return [...prev.slice(0, -1), revertedStroke];
-      }
       setRedoStack(r => [...r, last]);
       return prev.slice(0, -1);
     });
@@ -1210,22 +786,6 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     }, 800);
     return () => clearTimeout(timer);
   }, [spaces, strokes, saveCurrentSpaceImmediately, isLoaded, isSwitchingSpace]);
-
-  // Lắng nghe đồng bộ realtime bàn học khi học nhóm multiplayer
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleMultiplayerSync = (e: Event) => {
-      const customEvent = e as CustomEvent<{ type: string; data: any }>;
-      const { type, data } = customEvent.detail || {};
-      if (type === 'items' && Array.isArray(data)) {
-        setSpaces(prev => prev.map(s => s.id === activeSpaceId ? { ...s, items: data } : s));
-      } else if (type === 'strokes' && Array.isArray(data)) {
-        setStrokes(data);
-      }
-    };
-    window.addEventListener('vitudy:multiplayer-sync', handleMultiplayerSync);
-    return () => window.removeEventListener('vitudy:multiplayer-sync', handleMultiplayerSync);
-  }, [activeSpaceId]);
 
   const activeSpace = spaces.find(s => s.id === activeSpaceId) || spaces[0] || DEFAULT_EMPTY_SPACE;
 
@@ -1953,13 +1513,9 @@ Trong đó:
       syncLocal(nextList);
       return nextList;
     });
-    if (!isApplyingRemoteAction.current) {
-      broadcastDeskActionRef.current({ type: 'ITEM_MOVE', payload: { id, x, y } });
-    }
   };
 
   const updateDeskItem = (id: string, patch: Partial<DeskItem>) => {
-    if (!isApplyingRemoteAction.current && isViewerSession()) return;
     setSpaces(sList => {
       const nextList = sList.map(s => {
         if (s.id !== activeSpaceId) return s;
@@ -2260,7 +1816,6 @@ Trong đó:
 
   // Combine non-destructive binder merging
   const combineIntoBinder = (targetId: string, draggedId: string): boolean => {
-    if (isViewerSession()) return false;
     if (targetId === draggedId) return false;
 
     const targetItem = activeSpace.items.find(i => i.id === targetId);
@@ -2467,426 +2022,6 @@ Trong đó:
     return noteId;
   };
 
-  const addCodeBlock = (snippet = '', x?: number, y?: number, language = 'javascript'): string => {
-    const codeId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `code-${Date.now()}`;
-    const w = 480;
-    const h = 200;
-
-    let targetX = x;
-    let targetY = y;
-    if (targetX === undefined || targetY === undefined) {
-      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-      const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      targetX = Math.round((-transform.x + (viewW / 2)) / curScale - (w / 2));
-      targetY = Math.round((-transform.y + (viewH / 2)) / curScale - (h / 2));
-    }
-
-    const defaultCode = snippet || 'print screen\nhello;';
-    const newCodeItem: DeskItem = {
-      id: codeId,
-      type: 'code_block',
-      title: 'Code block',
-      x: targetX,
-      y: targetY,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: 1,
-      currentPageIndex: 0,
-      pages: [],
-      codeSnippet: defaultCode,
-      codeLanguage: language,
-      width: w,
-      height: h
-    };
-
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newCodeItem] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setSelectedItemId(codeId);
-    recentAddedItemIdsRef.current.push(codeId);
-    return codeId;
-  };
-
-  const addMindMapNode = (text = '', x?: number, y?: number, parentId?: string, color = '#a855f7'): string => {
-    const mindId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `mind-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-    const w = 240;
-    const h = 64;
-
-    let targetX = x;
-    let targetY = y;
-    if (targetX === undefined || targetY === undefined) {
-      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-      const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      targetX = Math.round((-transform.x + (viewW / 2)) / curScale - (w / 2));
-      targetY = Math.round((-transform.y + (viewH / 2)) / curScale - (h / 2));
-    }
-
-    const newNode: DeskItem = {
-      id: mindId,
-      type: 'mind_map',
-      title: 'Ý tưởng',
-      x: targetX,
-      y: targetY,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: 1,
-      currentPageIndex: 0,
-      pages: [],
-      stickyText: normalizeNFC(text),
-      mindMapParentId: parentId,
-      mindMapColor: color,
-      mindMapShape: 'pill',
-      width: w,
-      height: h
-    };
-
-    setSpaces(sList =>
-      sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, items: [...s.items, newNode] };
-      })
-    );
-    setSelectedItemId(mindId);
-    recentAddedItemIdsRef.current.push(mindId);
-    return mindId;
-  };
-
-  const addSticker = (
-    sticker: { type: 'emoji' | 'sticker' | 'gif'; name: string; content: string; url?: string; isSvg?: boolean; width?: number; height?: number },
-    x?: number,
-    y?: number,
-    customWidth?: number,
-    customHeight?: number
-  ): string => {
-    const stickerId =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : ensureUUID(`sticker-${Date.now()}`);
-    const w = customWidth || sticker.width || (sticker.type === 'gif' ? 260 : sticker.type === 'sticker' ? 140 : 100);
-    const h = customHeight || sticker.height || (sticker.type === 'gif' ? 200 : sticker.type === 'sticker' ? 140 : 100);
-
-    let targetX = x;
-    let targetY = y;
-    if (targetX === undefined || targetY === undefined) {
-      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-      const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      targetX = Math.round((-transform.x + (viewW / 2)) / curScale - (w / 2));
-      targetY = Math.round((-transform.y + (viewH / 2)) / curScale - (h / 2));
-    }
-
-    const newSticker: DeskItem = {
-      id: stickerId,
-      type: 'sticker',
-      title: sticker.name,
-      x: targetX,
-      y: targetY,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: 1,
-      currentPageIndex: 0,
-      pages: [],
-      stickerData: sticker,
-      width: w,
-      height: h
-    };
-
-    setSpaces(sList =>
-      sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, items: [...s.items, newSticker] };
-      })
-    );
-    setSelectedItemId(stickerId);
-    return stickerId;
-  };
-
-  const addVoiceNote = (voiceData: import('@/types/studyspace').VoiceNoteData, x?: number, y?: number): string => {
-    if (!isApplyingRemoteAction.current && isViewerSession()) return '';
-    const voiceId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `voice-${Date.now()}`;
-    const w = 340;
-    const h = 76;
-
-    let targetX = x;
-    let targetY = y;
-    if (targetX === undefined || targetY === undefined) {
-      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-      const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      const centerX = (-transform.x + (viewW / 2)) / curScale - (w / 2);
-      const centerY = (-transform.y + (viewH / 2)) / curScale - (h / 2);
-      targetX = Math.round(centerX + Math.round(Math.random() * 40 - 20));
-      targetY = Math.round(centerY + Math.round(Math.random() * 40 - 20));
-    }
-
-    const newVoiceNote: DeskItem = {
-      id: voiceId,
-      type: 'voice_note',
-      title: 'Note ghi âm',
-      x: targetX,
-      y: targetY,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: 1,
-      currentPageIndex: 0,
-      pages: [],
-      voiceNoteData: voiceData,
-      width: w,
-      height: h,
-    };
-
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newVoiceNote] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setSelectedItemId(voiceId);
-    if (!isApplyingRemoteAction.current) {
-      broadcastDeskActionRef.current({ type: 'ADD_ITEM', payload: { item: newVoiceNote } });
-    }
-    return voiceId;
-  };
-
-  const updateVoiceNoteTranscript = (id: string, transcript: string) => {
-    const normalized = normalizeNFC(transcript);
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return {
-          ...s,
-          updatedAt: new Date().toISOString(),
-          items: s.items.map(item =>
-            item.id === id && item.voiceNoteData
-              ? {
-                  ...item,
-                  voiceNoteData: {
-                    ...item.voiceNoteData,
-                    transcript: normalized,
-                    isTranscribed: true
-                  }
-                }
-              : item
-          )
-        };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-  };
-
-  const addArtboard = (
-    x?: number,
-    y?: number,
-    width = 480,
-    height = 420,
-    initialAsset?: import('@/types/boardgame').SavedDrawingAsset
-  ): string => {
-    const artId =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : ensureUUID(`artboard-${Date.now()}`);
-    const w = Math.max(320, width);
-    const h = Math.max(280, height);
-
-    let targetX = x;
-    let targetY = y;
-    if (targetX === undefined || targetY === undefined) {
-      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-      const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      targetX = Math.round((-transform.x + viewW / 2) / curScale - w / 2);
-      targetY = Math.round((-transform.y + viewH / 2) / curScale - h / 2);
-    }
-
-    const now = new Date().toISOString();
-    const asset: import('@/types/boardgame').SavedDrawingAsset = initialAsset || {
-      id: artId,
-      name: 'Bản vẽ mới',
-      dataUrl: '',
-      strokes: [],
-      images: [],
-      backgroundColor: '#ffffff',
-      width: w,
-      height: h,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const newItem: DeskItem = {
-      id: artId,
-      type: 'artboard',
-      title: asset.name,
-      x: targetX,
-      y: targetY,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: 1,
-      currentPageIndex: 0,
-      pages: [],
-      width: w,
-      height: h,
-      artboardData: asset,
-    };
-
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: now, items: [...s.items, newItem] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setSelectedItemId(artId);
-    recentAddedItemIdsRef.current.push(artId);
-    return artId;
-  };
-
-  const updateArtboard = (id: string, asset: import('@/types/boardgame').SavedDrawingAsset) => {
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return {
-          ...s,
-          updatedAt: new Date().toISOString(),
-          items: s.items.map(item =>
-            item.id === id ? { ...item, title: asset.name, artboardData: asset } : item
-          ),
-        };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-  };
-
-  const addBoardGame = (
-    pkg: import('@/types/boardgame').BoardGamePackage,
-    x?: number,
-    y?: number
-  ): string => {
-    const gameItemId =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : ensureUUID(`game-${Date.now()}`);
-    const w = pkg.mapConfig.width || 770;
-    const h = pkg.mapConfig.height || 770;
-
-    let targetX = x;
-    let targetY = y;
-    if (targetX === undefined || targetY === undefined) {
-      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-      const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      targetX = Math.round((-transform.x + viewW / 2) / curScale - w / 2);
-      targetY = Math.round((-transform.y + viewH / 2) / curScale - h / 2);
-    }
-
-    const newItem: DeskItem = {
-      id: gameItemId,
-      type: 'board_game',
-      title: pkg.title,
-      x: targetX,
-      y: targetY,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: 1,
-      currentPageIndex: 0,
-      pages: [],
-      width: w,
-      height: h,
-      boardGameData: pkg,
-    };
-
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newItem] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setSelectedItemId(gameItemId);
-    recentAddedItemIdsRef.current.push(gameItemId);
-    return gameItemId;
-  };
-
-  const updateBoardGame = (id: string, pkg: import('@/types/boardgame').BoardGamePackage) => {
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return {
-          ...s,
-          updatedAt: new Date().toISOString(),
-          items: s.items.map(item =>
-            item.id === id
-              ? {
-                  ...item,
-                  title: pkg.title,
-                  width: pkg.mapConfig.width,
-                  height: pkg.mapConfig.height,
-                  boardGameData: pkg,
-                }
-              : item
-          ),
-        };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-  };
-
-  const updateCodeBlock = (id: string, snippet: string, language?: string) => {
-    setSpaces(sList =>
-      sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return {
-          ...s,
-          items: s.items.map(item =>
-            item.id === id
-              ? { ...item, codeSnippet: snippet, codeLanguage: language ?? item.codeLanguage }
-              : item
-          )
-        };
-      })
-    );
-  };
-
-  const updateMindMapNode = (id: string, text: string, color?: string, shape?: 'pill' | 'rectangle' | 'cloud') => {
-    setSpaces(sList =>
-      sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return {
-          ...s,
-          items: s.items.map(item =>
-            item.id === id
-              ? {
-                  ...item,
-                  stickyText: normalizeNFC(text),
-                  mindMapColor: color ?? item.mindMapColor,
-                  mindMapShape: shape ?? item.mindMapShape
-                }
-              : item
-          )
-        };
-      })
-    );
-  };
-
   const addIntelineThread = (params: {
     sourceItemId: string;
     sourcePageNumber: number;
@@ -3032,29 +2167,15 @@ Trong đó:
     });
     setMaxZIndex(prev => prev + 1);
     setSelectedItemId(bookId);
-    if (!isApplyingRemoteAction.current) {
-      broadcastDeskActionRef.current({ type: 'ADD_ITEM', payload: { item: newBook } });
-    }
     return bookId;
   };
 
   const addUploadedDocument = (
     title: string,
-    rawPages: { title?: string; text: string; image?: string }[],
-    options?: {
-      spreadsheetData?: import('@/types/studyspace').SpreadsheetData;
-      presentationData?: import('@/types/studyspace').PresentationData;
-    }
+    rawPages: { title?: string; text: string; image?: string }[]
   ) => {
-    if (isViewerSession()) return;
     const pageCount = rawPages.length;
-    const type: import('@/types/studyspace').ItemType = options?.spreadsheetData
-      ? 'spreadsheet'
-      : options?.presentationData
-      ? 'presentation'
-      : pageCount <= 1
-      ? 'paper'
-      : 'book';
+    const type: import('@/types/studyspace').ItemType = pageCount <= 1 ? 'paper' : 'book';
 
     const pages: PageContent[] = rawPages.map((p, idx) => ({
       id: `p-${Date.now()}-${idx}`,
@@ -3070,24 +2191,13 @@ Trong đó:
       title: normalizeNFC(title),
       x: 320 + Math.random() * 80,
       y: 200 + Math.random() * 60,
-      rotation: type === 'spreadsheet' || type === 'presentation' ? 0 : Math.floor(Math.random() * 6) - 3,
+      rotation: Math.floor(Math.random() * 6) - 3,
       scale: 1,
       zIndex: maxZIndex + 1,
       pageCount,
       currentPageIndex: 0,
       pages,
-      width: type === 'spreadsheet' ? 580 : type === 'presentation' ? 620 : undefined,
-      height: type === 'spreadsheet' ? 400 : type === 'presentation' ? 400 : undefined,
-      spreadsheetData: options?.spreadsheetData,
-      presentationData: options?.presentationData,
-      colorTheme:
-        type === 'spreadsheet'
-          ? '#E0562D'
-          : type === 'presentation'
-          ? '#0D9488'
-          : type === 'book'
-          ? '#1e3a8a'
-          : '#047857'
+      colorTheme: type === 'book' ? '#1e3a8a' : '#047857'
     };
 
     setSpaces(sList => {
@@ -3100,135 +2210,6 @@ Trong đó:
     });
     setMaxZIndex(prev => prev + 1);
     setSelectedItemId(newItem.id);
-    if (!isApplyingRemoteAction.current) {
-      broadcastDeskActionRef.current({ type: 'ADD_ITEM', payload: { item: newItem } });
-    }
-  };
-
-  const addSpreadsheet = (
-    title = 'Bảng tính mới',
-    sheets?: import('@/types/studyspace').SpreadsheetSheet[]
-  ): string => {
-    if (!isApplyingRemoteAction.current && isViewerSession()) return '';
-    const itemId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sheet-${Date.now()}`;
-    const defaultSheets = sheets || [
-      {
-        name: 'Trang 1',
-        rows: [
-          ['STT', 'Nội dung công việc', 'Số lượng', 'Đơn giá', 'Ghi chú'],
-          ['1', 'Tài liệu học tập', '2', '50.000', 'Đã chuẩn bị'],
-          ['2', 'Giáo trình tham khảo', '1', '120.000', 'Thư viện'],
-          ['3', 'Bộ bài tập ôn luyện', '3', '30.000', 'Đang làm'],
-        ],
-      },
-    ];
-
-    const newItem: DeskItem = {
-      id: itemId,
-      type: 'spreadsheet',
-      title: normalizeNFC(title),
-      x: 340 + Math.random() * 60,
-      y: 200 + Math.random() * 50,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: defaultSheets.length,
-      currentPageIndex: 0,
-      width: 580,
-      height: 400,
-      pages: defaultSheets.map((s, idx) => ({
-        id: `p-${idx + 1}-${Date.now()}`,
-        pageNumber: idx + 1,
-        title: s.name,
-        text: s.rows.map(r => r.join(' | ')).join('\n'),
-      })),
-      spreadsheetData: {
-        sheets: defaultSheets,
-        activeSheetIndex: 0,
-      },
-      colorTheme: '#E0562D',
-    };
-
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newItem] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setMaxZIndex(prev => prev + 1);
-    setSelectedItemId(itemId);
-    if (!isApplyingRemoteAction.current) {
-      broadcastDeskActionRef.current({ type: 'ADD_ITEM', payload: { item: newItem } });
-    }
-    return itemId;
-  };
-
-  const addPresentation = (
-    title = 'Bài thuyết trình mới',
-    slides?: import('@/types/studyspace').PresentationSlide[]
-  ): string => {
-    if (!isApplyingRemoteAction.current && isViewerSession()) return '';
-    const itemId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pres-${Date.now()}`;
-    const defaultSlides = slides || [
-      {
-        id: `slide-1-${Date.now()}`,
-        slideNumber: 1,
-        title: 'Tiêu Đề Bài Thuyết Trình',
-        body: 'Thuyết trình nhóm học tập ViTudy\n\nNội dung chính và tóm tắt đề tài.',
-        notes: 'Chào mừng các bạn đến với buổi thuyết trình!',
-      },
-      {
-        id: `slide-2-${Date.now()}`,
-        slideNumber: 2,
-        title: 'Mục Tiêu & Phương Pháp',
-        body: '1. Khám phá kiến thức cốt lõi\n2. Phân tích số liệu và giải pháp\n3. Thảo luận và phản biện nhóm',
-        notes: 'Nhấn mạnh 3 mục tiêu trọng tâm.',
-      },
-    ];
-
-    const newItem: DeskItem = {
-      id: itemId,
-      type: 'presentation',
-      title: normalizeNFC(title),
-      x: 360 + Math.random() * 60,
-      y: 210 + Math.random() * 50,
-      rotation: 0,
-      scale: 1,
-      zIndex: maxZIndex + 1,
-      pageCount: defaultSlides.length,
-      currentPageIndex: 0,
-      width: 620,
-      height: 400,
-      pages: defaultSlides.map((s, idx) => ({
-        id: s.id,
-        pageNumber: idx + 1,
-        title: s.title,
-        text: `## ${s.title}\n\n${s.body}`,
-        notes: s.notes,
-      })),
-      presentationData: {
-        slides: defaultSlides,
-        currentSlideIndex: 0,
-      },
-      colorTheme: '#0D9488',
-    };
-
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newItem] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setMaxZIndex(prev => prev + 1);
-    setSelectedItemId(itemId);
-    if (!isApplyingRemoteAction.current) {
-      broadcastDeskActionRef.current({ type: 'ADD_ITEM', payload: { item: newItem } });
-    }
-    return itemId;
   };
 
   const addMarketItemToSpace = (spaceId: string, marketItem: import('@/data/marketMockData').MarketItem) => {
@@ -3461,7 +2442,6 @@ Trong đó:
   };
 
   const removeDeskItem = (id: string) => {
-    if (isViewerSession()) return;
     if (status === 'authenticated') {
       StudySpaceService.deleteItem(id);
     }
@@ -3539,22 +2519,7 @@ Trong đó:
         fitAllToScreen,
         addStickyNote,
         addBook,
-        addCodeBlock,
-        addMindMapNode,
-        addSticker,
-        addVoiceNote,
-        updateVoiceNoteTranscript,
-        addArtboard,
-        updateArtboard,
-        addBoardGame,
-        updateBoardGame,
-        activeGamePenTool,
-        setActiveGamePenTool,
-        updateCodeBlock,
-        updateMindMapNode,
         addUploadedDocument,
-        addSpreadsheet,
-        addPresentation,
         addMarketItemToSpace,
         addExamSheet,
         updateExamAnswer,
@@ -3577,8 +2542,6 @@ Trong đó:
         currentStroke: activeStrokeStore.getStroke(),
         startStroke,
         appendPoint,
-        snapCurrentStroke,
-        revertCurrentStroke,
         finishStroke,
         cancelStroke,
         isFingerDrawingEnabled,
@@ -3597,32 +2560,7 @@ Trong đó:
         setIsViewRotateMode,
         saveStatus,
         saveCurrentSpaceImmediately,
-        isDeskReady: isLoaded && !isSwitchingSpace,
-        multiplayerPeers,
-        isMultiplayerConnected,
-        multiplayerRoomId,
-        isMultiplayerHost,
-        multiplayerPermission,
-        setMultiplayerPermission,
-        startHostingRoom,
-        joinMultiplayerRoom,
-        leaveMultiplayerRoom,
-        broadcastDeskAction,
-        isFollowPresenter,
-        setIsFollowPresenter,
-        isViewerSession,
-        isViewer,
-        isMicOn: voiceChat.isMicOn,
-        isMuted: voiceChat.isMuted,
-        isDeafened: voiceChat.isDeafened,
-        isSpeaking: voiceChat.isSpeaking,
-        speakingPeers: voiceChat.speakingPeers,
-        peerAudioVolumes: voiceChat.peerVolumes,
-        setPeerAudioVolume: voiceChat.setPeerVolume,
-        toggleMic: voiceChat.toggleMic,
-        toggleMute: voiceChat.toggleMute,
-        toggleDeafen: voiceChat.toggleDeafen,
-        micError: voiceChat.micError
+        isDeskReady: isLoaded && !isSwitchingSpace
       }}
     >
       {children}

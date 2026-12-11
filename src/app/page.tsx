@@ -33,12 +33,11 @@ function StudySpacePageContent() {
   }, []);
 
   const viewParam = searchParams.get('view');
-  const roomParam = searchParams.get('room');
   const spaceParam = searchParams.get('space');
   const { switchSpace, activeSpaceId } = useStudySpace();
 
-  // URL có view=desk hoặc có room tham gia hoặc có space -> hiển thị Bàn học; ngược lại (view=home hoặc link gốc) -> Trang chủ
-  const isDeskView = viewParam === 'desk' || Boolean(roomParam) || Boolean(spaceParam);
+  // URL có view=desk hoặc có space -> hiển thị Bàn học; ngược lại (view=home hoặc link gốc) -> Trang chủ
+  const isDeskView = viewParam === 'desk' || Boolean(spaceParam);
 
   // Đồng bộ space từ URL vào activeSpaceId của StudySpaceContext
   useEffect(() => {
@@ -55,15 +54,6 @@ function StudySpacePageContent() {
       // ignore
     }
   }, [isDeskView]);
-
-  // Xử lý liên kết mời bạn học (?room=spaceId)
-  useEffect(() => {
-    if (roomParam && user?.id) {
-      import('@/services/StudySpaceService').then(({ StudySpaceService }) => {
-        StudySpaceService.joinSpace(roomParam, user.id, 'viewer');
-      });
-    }
-  }, [roomParam, user?.id]);
 
   const handleEnterDesk = (spaceId?: string) => {
     if (spaceId) {

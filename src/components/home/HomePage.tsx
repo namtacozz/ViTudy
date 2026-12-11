@@ -35,7 +35,6 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useViToken } from '@/context/ViTokenContext';
 import { useStudySpace } from '@/context/StudySpaceContext';
-import { usePomodoroContext } from '@/context/PomodoroContext';
 import { TopUpModal } from '@/components/payment/TopUpModal';
 import { MarketModal } from '@/components/modals/MarketModal';
 import { AiConfigModal } from '@/components/modals/AiConfigModal';
@@ -83,7 +82,6 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
       setIsDeletingBatch(false);
     }
   };
-  const { startSession: startPomodoroSession } = usePomodoroContext();
   const router = useRouter();
 
   const balance = wallet?.balance ?? 50;
@@ -577,15 +575,14 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
             </span>
           </div>
 
-          {/* Right Actions: Daily Goal (Duolingo Style) + Streak + Miro Avatar Dropdown */}
+          {/* Right Actions: Daily Goal + Streak + Miro Avatar Dropdown */}
           <div className="flex items-center gap-2.5">
-            {/* 1. Daily Goal Widget (Duolingo Style) */}
+            {/* 1. Daily Goal Widget */}
             <div 
               onClick={() => {
-                startPomodoroSession(25);
                 onEnterDesk();
               }}
-              title="Mục tiêu hôm nay: 1/4 phiên 25 phút. Nhấp để bắt đầu học ngay."
+              title="Bắt đầu học ngay."
               className="hidden sm:flex items-center gap-2 bg-white border border-stone-200/90 hover:border-[#E0562D] px-2.5 py-1 rounded-full shadow-2xs transition-all cursor-pointer group active:scale-98 select-none"
             >
               <Target className="w-3.5 h-3.5 text-[#B8431A]" />

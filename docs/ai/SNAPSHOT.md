@@ -1,16 +1,16 @@
 # SNAPSHOT.md — Bản Tiêu Hóa Dự Án Toàn Diện ViTudy
 
-> **Commit Hash:** `Current Working Tree (Production Ready)` | **Ngày cập nhật:** `2026-11-26` | **Tác giả:** Senior Staff Engineer
+> **Commit Hash:** `Current Working Tree (MVP Core)` | **Ngày cập nhật:** `2026-12-11` | **Tác giả:** Senior Staff Engineer
 
 ---
 
 ## 1. Tóm Tắt Dự Án & Sức Khỏe Repo (Health Summary)
-* **Định nghĩa (5 dòng):** ViTudy là không gian học thức số hóa tích hợp AI mô phỏng mặt bàn thực tế theo góc nhìn 2.5D kết hợp giao diện HUD kiểu kính VR. Nền tảng kết hợp động cơ xử lý học thuật độc lập không tốn phí (Non-AI: OCR, TextRank, Cloze Quiz, Flashcard), cổng kết nối đa mô hình AI (ChatGPT Codex, Gemini, Claude, OpenAI System) qua tiền tệ ViToken, và chợ tri thức KnowInherit 85/15.
-* **Giai đoạn phát triển:** Hoàn thành toàn diện kế hoạch khắc phục 7 giai đoạn từ Audit Flow Report: siết chặt bảo mật RPC ViToken & RLS, sửa định tuyến Gemini/Claude AI Gateway & chống double-debit, kết nối KnowInherit Market với dữ liệu thật Wikipedia CC BY-SA 4.0, hoàn thiện STudy/SM-2 múi giờ VN/kiểm định điểm thi server-side, lưu camera 2.5D + đồng bộ strokes + Multiplayer cursors, và nâng cấp Mobile Companion 4 tab + CSP.
+* **Định nghĩa (5 dòng):** ViTudy là không gian bàn học 2.5D tích hợp AI tập trung vào vòng lặp cốt lõi: Bàn học vô cực với 4 vật thể học tập (`BookSpread`, `PaperSheet`, `StickyNoteItem`, `ExamQuizCard`), động cơ học tập Hybrid (Non-AI TextRank/Cloze/SM-2 + AI Gateway đa chế độ ChatGPT/Gemini/OpenAI), hỏi đáp từng dòng Inteline nối dây SVG, kết hợp Chợ KnowInherit 85/15 và nạp ViToken qua VietQR.
+* **Giai đoạn phát triển:** Đã hoàn tất tinh gọn dự án về chuẩn MVP Core (`src/` giảm từ 215 xuống 135 tệp / 32,493 dòng; `scripts/` còn 2; `AGENTS.md` cô đọng còn 8.98 KB), lược bỏ toàn bộ phân hệ giải trí/phụ trợ (BoardGame, FloatingPet, Social/WebRTC, Discord Activity, Pomodoro, các vật thể phụ).
 * **Sức khỏe Repo (Health):**
-  * `Unit & Integration Tests`: **Pass** (`pnpm test`: 40/40 files, 156/156 tests pass).
+  * `Unit & Integration Tests`: **Pass** (`pnpm test`: 25/25 files, 86/86 tests pass).
   * `TypeCheck`: **Pass** (`npx tsc --noEmit`: 0 lỗi).
-  * `Build`: **Pass** (`pnpm run build:pages` biên dịch sạch 100%, xuất tĩnh `out/` 16/16 trang sẵn sàng GitHub Pages).
+  * `Build`: **Pass** (`pnpm run build:pages` xuất tĩnh sạch 100%).
 
 ---
 

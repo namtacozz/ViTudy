@@ -21,23 +21,11 @@ import {
   Smile,
   Code2,
   Table,
-  Network,
   Video,
   X,
-  Gamepad2,
-  Palette,
-  Archive,
   BookOpen,
-  Hand,
-  Table2,
-  Presentation,
-  Mic
+  Hand
 } from 'lucide-react';
-import { StickerEmojiPickerFlyout, StickerPickerItem } from '@/components/hud/StickerEmojiPickerFlyout';
-import { GamePenToolbar } from '@/components/hud/GamePenToolbar';
-import { GameCabinetModal } from '@/components/modals/GameCabinetModal';
-import { BookCoverModal, BookInitialPage } from '@/components/modals/BookCoverModal';
-import { VoiceNoteRecordModal } from '@/components/modals/VoiceNoteRecordModal';
 
 export function LeftCreationBar() {
   const {
@@ -58,20 +46,13 @@ export function LeftCreationBar() {
     clearStrokes,
     isFingerDrawingEnabled,
     setIsFingerDrawingEnabled,
-    addStickyNote,
-    addBook,
-    addSpreadsheet,
-    addPresentation
+    addBook
   } = useStudySpace();
 
   const [isNoteFlyoutOpen, setIsNoteFlyoutOpen] = useState(false);
   const [isPenFlyoutOpen, setIsPenFlyoutOpen] = useState(false);
   const [isPenColorPickerOpen, setIsPenColorPickerOpen] = useState(false);
   const [isMoreToolsOpen, setIsMoreToolsOpen] = useState(false);
-  const [isStickerPickerOpen, setIsStickerPickerOpen] = useState(false);
-  const [isGameCabinetOpen, setIsGameCabinetOpen] = useState(false);
-  const [isBookCoverModalOpen, setIsBookCoverModalOpen] = useState(false);
-  const [isVoiceNoteModalOpen, setIsVoiceNoteModalOpen] = useState(false);
 
   // Note pastel colors
   const stickyColors = [
@@ -92,83 +73,29 @@ export function LeftCreationBar() {
     { label: 'Tím', value: '#9333ea' }
   ];
 
-  // More Tools List (Shapes and lines, Sticker, Emojis and GIFs, Code block, Table, Mind map)
+  // More Tools List (MVP: Sổ tay, Bảng ghi chú, Ghi hình)
   const extraTools = [
     {
-      id: 'shapes_and_lines',
-      title: 'Shapes and lines',
-      desc: 'Vẽ hình khối và đường kẻ nối thông minh',
-      icon: <Shapes className="w-5 h-5 text-slate-800 stroke-[2.2]" />
-    },
-    {
-      id: 'stickers_and_emojis',
-      title: 'Stickers, Emojis & GIFs',
-      desc: 'Hình dán, biểu tượng cảm xúc và GIF động',
-      icon: <Smile className="w-5 h-5 text-slate-800 stroke-[2.2]" />
-    },
-    {
-      id: 'book_cover',
-      title: 'Book cover',
-      desc: 'Sách giáo trình & sổ tay bìa da học tập',
+      id: 'new_notebook',
+      title: 'Sổ tay bài học',
+      desc: 'Tạo nhanh sổ tay trắng trên bàn học',
       icon: <BookOpen className="w-5 h-5 text-slate-800 stroke-[2.2]" />
     },
     {
-      id: 'code_block',
-      title: 'Code block',
-      desc: 'Khối mã nguồn & cú pháp code lập trình',
-      icon: <Code2 className="w-5 h-5 text-slate-800 stroke-[2.2]" />
-    },
-    {
       id: 'table',
-      title: 'Table',
-      desc: 'Bảng dữ liệu hàng và cột có cấu trúc',
+      title: 'Bảng ghi chú',
+      desc: 'Bảng dữ liệu hàng và cột trên giấy note',
       icon: <Table className="w-5 h-5 text-slate-800 stroke-[2.2]" />
     },
     {
-      id: 'spreadsheet',
-      title: 'Bảng tính (Spreadsheet)',
-      desc: 'Bảng tính đa trang tính tương tác kiểu Excel',
-      icon: <Table2 className="w-5 h-5 text-[#E0562D] stroke-[2.2]" />
-    },
-    {
-      id: 'presentation',
-      title: 'Slide thuyết trình (Presentation)',
-      desc: 'Bộ slide bài giảng thuyết trình 16:9',
-      icon: <Presentation className="w-5 h-5 text-[#E0562D] stroke-[2.2]" />
-    },
-    {
-      id: 'mind_map',
-      title: 'Mind map',
-      desc: 'Sơ đồ tư duy liên kết ý tưởng học tập',
-      icon: <Network className="w-5 h-5 text-slate-800 stroke-[2.2]" />
-    },
-    {
-      id: 'voice_note',
-      title: 'Note ghi âm',
-      desc: 'Ghi âm giọng nói & bong bóng âm thanh',
-      icon: <Mic className="w-5 h-5 text-blue-600 stroke-[2.2]" />
-    },
-    {
-      id: 'artboard_4corner',
-      title: 'Bảng Vẽ 4 Góc',
-      desc: 'Vẽ tranh, kéo ảnh & tạo quân cờ khớp ô Map',
-      icon: <Palette className="w-5 h-5 text-[#E0562D] stroke-[2.2]" />
-    },
-    {
-      id: 'game_cabinet',
-      title: 'Tủ Trò Chơi Cá Nhân',
-      desc: 'Lấy Board Game đã thiết kế ra bàn chơi hoặc sửa lại',
-      icon: <Archive className="w-5 h-5 text-[#E0562D] stroke-[2.2]" />
-    },
-    {
       id: 'screen_record',
-      title: 'Record screen',
+      title: 'Ghi hình bài học',
       desc: 'Ghi hình bài giảng & màn hình học tập',
       icon: <Video className="w-5 h-5 text-rose-600 stroke-[2.2]" />
     }
   ];
 
-  const isDrawingActive = ['pen', 'highlighter', 'smart_shape', 'eraser', 'area_eraser'].includes(activeTool);
+  const isDrawingActive = ['pen', 'highlighter', 'eraser', 'area_eraser'].includes(activeTool);
 
   const handleSelectNoteColor = (color: string) => {
     setStickyCreationTemplate?.(null);
@@ -179,70 +106,14 @@ export function LeftCreationBar() {
     setIsMoreToolsOpen(false);
   };
 
-  const handleSelectStickerItem = (item: StickerPickerItem) => {
-    setIsStickerPickerOpen(false);
-    const targetW = item.width || (item.type === 'gif' ? 260 : item.type === 'sticker' ? 140 : 100);
-    const targetH = item.height || (item.type === 'gif' ? 200 : item.type === 'sticker' ? 140 : 100);
-    setStickyCreationTemplate?.({
-      itemType: 'sticker',
-      stickerData: item,
-      width: targetW,
-      height: targetH,
-      typeLabel: `${item.type === 'gif' ? 'GIF động' : item.type === 'sticker' ? 'Hình dán' : 'Biểu tượng'}: ${item.name}`
-    });
-    setActiveTool('create_note');
-  };
-
   const handleSelectExtraTool = (toolId: string) => {
     setIsMoreToolsOpen(false);
     if (toolId === 'screen_record') {
       window.dispatchEvent(new CustomEvent('vitudy:open-record-modal'));
       return;
     }
-    if (toolId === 'artboard_4corner') {
-      setStickyCreationTemplate?.({
-        itemType: 'artboard',
-        width: 520,
-        height: 440,
-        typeLabel: 'Bảng Vẽ 4 Góc (Artboard)'
-      });
-      setActiveTool('create_note');
-      return;
-    }
-    if (toolId === 'game_cabinet') {
-      setIsGameCabinetOpen(true);
-      return;
-    }
-    if (toolId === 'shapes_and_lines') {
-      setActiveTool('smart_shape');
-      return;
-    }
-    if (toolId === 'spreadsheet') {
-      addSpreadsheet?.('Bảng tính mới');
-      return;
-    }
-    if (toolId === 'presentation') {
-      addPresentation?.('Bài thuyết trình mới');
-      return;
-    }
-    if (toolId === 'book_cover') {
-      setIsBookCoverModalOpen(true);
-      return;
-    }
-    if (toolId === 'voice_note') {
-      setIsVoiceNoteModalOpen(true);
-      return;
-    }
-    if (toolId === 'code_block') {
-      setStickyCreationTemplate?.({
-        itemType: 'code_block',
-        codeSnippet: 'print screen\nhello;',
-        codeLanguage: 'javascript',
-        width: 480,
-        height: 180,
-        typeLabel: 'Khối mã nguồn (Code block)'
-      });
-      setActiveTool('create_note');
+    if (toolId === 'new_notebook') {
+      addBook('Sổ tay bài học');
       return;
     }
     if (toolId === 'table') {
@@ -257,44 +128,10 @@ export function LeftCreationBar() {
       setActiveTool('create_note');
       return;
     }
-    if (toolId === 'mind_map') {
-      setStickyCreationTemplate?.({
-        itemType: 'mind_map',
-        text: '',
-        mindMapColor: '#a855f7',
-        width: 240,
-        height: 64,
-        typeLabel: 'Sơ đồ tư duy (Mind map)'
-      });
-      setActiveTool('create_note');
-      return;
-    }
-    if (toolId === 'stickers' || toolId === 'emojis_and_gifs' || toolId === 'stickers_and_emojis') {
-      setIsStickerPickerOpen(true);
-      return;
-    }
-  };
-
-  const handlePlaceBookToCenter = (bookTitle: string, coverColor: string, pages: BookInitialPage[]) => {
-    addBook(bookTitle, undefined, undefined, coverColor, pages);
-  };
-
-  const handleStartStampPlacement = (bookTitle: string, coverColor: string, pages: BookInitialPage[]) => {
-    setStickyCreationTemplate?.({
-      itemType: 'book',
-      title: bookTitle,
-      coverColor,
-      pages,
-      width: 980,
-      height: 640,
-      typeLabel: `Sách bìa da: ${bookTitle}`
-    });
-    setActiveTool('create_note');
   };
 
   const currentPenIcon = (() => {
     if (activeTool === 'highlighter') return <Highlighter className="w-5 h-5 stroke-[2.4]" />;
-    if (activeTool === 'smart_shape') return <Sparkles className="w-5 h-5 stroke-[2.4]" />;
     if (activeTool === 'eraser') return <Eraser className="w-5 h-5 stroke-[2.4]" />;
     if (activeTool === 'area_eraser') return <BoxSelect className="w-5 h-5 stroke-[2.4]" />;
     return <PenTool className="w-5 h-5 stroke-[2.4]" />;
@@ -366,44 +203,6 @@ export function LeftCreationBar() {
           }`}
         >
           {currentPenIcon}
-        </button>
-
-        {/* Bút Trò Chơi (Game Pen) */}
-        <button
-          title="Bút Trò Chơi (Thiết kế Board Game: Tạo Map, Ô, Xúc xắc 3D, Thẻ, Tiền VNĐ)"
-          onClick={() => {
-            setActiveTool(activeTool === 'game_pen' ? 'cursor' : 'game_pen');
-            setIsNoteFlyoutOpen(false);
-            setIsPenFlyoutOpen(false);
-            setIsMoreToolsOpen(false);
-          }}
-          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 ${
-            activeTool === 'game_pen'
-              ? 'bg-[#E0562D] text-white shadow-sm font-bold'
-              : 'text-slate-900 hover:text-[#E0562D] hover:bg-orange-50'
-          }`}
-        >
-          <Gamepad2 className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2.2]" />
-        </button>
-
-        {/* Bảng Vẽ 4 Góc */}
-        <button
-          title="Bảng Vẽ 4 Góc (Vẽ tranh, kéo ảnh & tạo quân cờ)"
-          onClick={() => {
-            setIsNoteFlyoutOpen(false);
-            setIsPenFlyoutOpen(false);
-            setIsMoreToolsOpen(false);
-            setStickyCreationTemplate?.({
-              itemType: 'artboard',
-              width: 520,
-              height: 440,
-              typeLabel: 'Bảng Vẽ 4 Góc (Artboard)'
-            });
-            setActiveTool('create_note');
-          }}
-          className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 text-slate-900 hover:text-[#E0562D] hover:bg-orange-50"
-        >
-          <Palette className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2.2]" />
         </button>
 
         {/* Gạch chia vùng */}
@@ -536,19 +335,6 @@ export function LeftCreationBar() {
             }`}
           >
             <Highlighter className="w-4.5 h-4.5 stroke-[2.4]" />
-          </button>
-
-          {/* Tool 3: Smart Shape (Vẽ thông minh) */}
-          <button
-            title="Vẽ thông minh: Tự động uốn nắn thành hình tròn, vuông, elip, tam giác hoàn hảo"
-            onClick={() => setActiveTool('smart_shape')}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 ${
-              activeTool === 'smart_shape'
-                ? 'bg-[#E0562D] text-white font-bold border border-[#c9451e]'
-                : 'text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Sparkles className="w-4.5 h-4.5 stroke-[2.4]" />
           </button>
 
           {/* Tool 4: Click Eraser (Tẩy chọn nét) */}
@@ -712,36 +498,6 @@ export function LeftCreationBar() {
           </div>
         </div>
       )}
-
-      {/* Sticker, Emoji & GIF Picker Flyout */}
-      <StickerEmojiPickerFlyout
-        isOpen={isStickerPickerOpen}
-        onClose={() => setIsStickerPickerOpen(false)}
-        onSelect={handleSelectStickerItem}
-      />
-
-      {/* Thanh công cụ dọc Bút Trò Chơi (Game Pen) */}
-      <GamePenToolbar onOpenCabinet={() => setIsGameCabinetOpen(true)} />
-
-      {/* Modal Tủ Trò Chơi & Kho Bản Vẽ Cá Nhân */}
-      <GameCabinetModal
-        isOpen={isGameCabinetOpen}
-        onClose={() => setIsGameCabinetOpen(false)}
-      />
-
-      {/* Book Cover Modal */}
-      <BookCoverModal
-        isOpen={isBookCoverModalOpen}
-        onClose={() => setIsBookCoverModalOpen(false)}
-        onPlaceToCenter={handlePlaceBookToCenter}
-        onStartStampPlacement={handleStartStampPlacement}
-      />
-
-      {/* Voice Note Recording Modal */}
-      <VoiceNoteRecordModal
-        isOpen={isVoiceNoteModalOpen}
-        onClose={() => setIsVoiceNoteModalOpen(false)}
-      />
     </div>
   );
 }

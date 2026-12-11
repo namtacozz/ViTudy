@@ -1,58 +1,9 @@
-import type { BoardGamePackage, SavedDrawingAsset } from './boardgame';
-
 export type ItemType =
   | 'paper'
   | 'book'
   | 'sticky_note'
   | 'roadmap'
-  | 'exam_sheet'
-  | 'code_block'
-  | 'mind_map'
-  | 'sticker'
-  | 'artboard'
-  | 'board_game'
-  | 'spreadsheet'
-  | 'presentation'
-  | 'voice_note';
-
-export interface SpreadsheetSheet {
-  name: string;
-  rows: string[][];
-}
-
-export interface SpreadsheetData {
-  sheets: SpreadsheetSheet[];
-  activeSheetIndex?: number;
-  sourceUrl?: string;
-}
-
-export interface PresentationSlide {
-  id: string;
-  slideNumber: number;
-  title: string;
-  body: string;
-  notes?: string;
-  image?: string;
-}
-
-export interface PresentationData {
-  slides: PresentationSlide[];
-  currentSlideIndex?: number;
-  sourceUrl?: string;
-}
-
-export interface VoiceNoteData {
-  audioUrl?: string;
-  audioBlob?: string; // Base64 data URL for persistence and peer syncing
-  duration: number; // in seconds
-  waveform: number[]; // normalized amplitudes (0 to 100)
-  transcript?: string;
-  isTranscribed?: boolean;
-  authorName?: string;
-  authorAvatar?: string;
-  authorColor?: string;
-  createdAt?: string;
-}
+  | 'exam_sheet';
 
 export interface PageContent {
   id: string;
@@ -112,26 +63,9 @@ export interface DeskItem {
   examData?: ExamSheetData;
   width?: number;
   height?: number;
-  codeLanguage?: string;
-  codeSnippet?: string;
-  mindMapParentId?: string;
-  mindMapColor?: string;
-  mindMapShape?: 'pill' | 'rectangle' | 'cloud';
-  stickerData?: {
-    type: 'emoji' | 'sticker' | 'gif';
-    name: string;
-    content: string;
-    url?: string;
-    isSvg?: boolean;
-  };
   author?: string;
   purchased?: boolean;
   marketItemId?: string;
-  artboardData?: SavedDrawingAsset;
-  boardGameData?: BoardGamePackage;
-  spreadsheetData?: SpreadsheetData;
-  presentationData?: PresentationData;
-  voiceNoteData?: VoiceNoteData;
 }
 
 export interface IntelineThread {
@@ -164,12 +98,9 @@ export type ActiveToolType =
   | 'cursor'
   | 'pen'
   | 'highlighter'
-  | 'smart_shape'
   | 'eraser'
   | 'area_eraser'
-  | 'create_note'
-  | 'game_pen'
-  | 'create_artboard';
+  | 'create_note';
 
 export interface DrawingStroke {
   id: string;
@@ -179,8 +110,6 @@ export interface DrawingStroke {
   isHighlighter?: boolean;
   attachedToItemId?: string;
   originalPoints?: { x: number; y: number }[];
-  isSmartShape?: boolean;
-  shapeType?: string;
 }
 
 export interface CanvasTransform {

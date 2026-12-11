@@ -1,8 +1,8 @@
 # 00_INDEX.md — Chỉ Mục & Giao Thức Bộ Nhớ Dự Án ViTudy
 
 > **Commit Hash:** `Current Working Tree`  
-> **Cập nhật lần cuối:** `2026-11-26`  
-> **Trạng thái Codebase:** Đã port toàn bộ tính năng từ GreenLearn (Voice Note, Book Cover, Spreadsheet, Presentation, Floating Pet, Social Friends, WebRTC Voice Chat, 60-120fps drawing, Batch Delete, Rename Space), 40/40 test suites (156 tests) pass, `build:pages` pass, `docs:check` pass.
+> **Cập nhật lần cuối:** `2026-12-11`  
+> **Trạng thái Codebase:** Đã tinh gọn về đúng chuẩn MVP Core (Bàn học 2.5D, 4 vật thể học tập, Inteline & STudy AI/Non-AI, Chợ KnowInherit 85/15, Thanh toán VietQR, Mobile Companion, Dashboard). Lược bỏ BoardGame, Pet, Social/WebRTC, Discord Activity, Pomodoro, các vật thể phụ và script tạm.
 
 ---
 

@@ -10,17 +10,12 @@ import { TopRightWallet } from '../hud/TopRightWallet';
 import { BottomLeftKnowledge } from '../hud/BottomLeftKnowledge';
 import { BottomRightToolkit } from '../hud/BottomRightToolkit';
 import { LeftCreationBar } from '../hud/LeftCreationBar';
-import { MultiplayerBar } from '../hud/MultiplayerBar';
-import { FriendsRightDrawer } from '../hud/FriendsRightDrawer';
 import { ActivityService } from '@/services/ActivityService';
-import { usePetMascot } from '@/hooks/usePetMascot';
-import { OnboardingTour } from '../onboarding/OnboardingTour';
 import { ChevronRight, ChevronLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import { getAssetPath } from '@/lib/assets';
 
 export default function StudySpaceDeskView() {
   const { focusedItemId, isDeskReady, fitAllToScreen, activeSpaceId } = useStudySpace();
-  const { addStudySeconds } = usePetMascot();
   const isFocusMode = !!focusedItemId;
 
   const autoFittedSpaceRef = useRef<string | null>(null);
@@ -63,9 +58,6 @@ export default function StudySpaceDeskView() {
 
     const stopHeartbeat = ActivityService.startHeartbeat(() => {
       const active = Date.now() - lastActivityTime < 60000;
-      if (active && document.visibilityState === 'visible') {
-        addStudySeconds(20);
-      }
       return active;
     });
 
@@ -254,17 +246,6 @@ export default function StudySpaceDeskView() {
           </button>
         )}
       </div>
-
-      {/* ================= MULTIPLAYER PRESENCE BAR (fades in focus mode) ================= */}
-      <div className={clsx("transition-opacity duration-300", isFocusMode ? "opacity-0 pointer-events-none" : "opacity-100")}>
-        <MultiplayerBar />
-      </div>
-
-      {/* ================= FRIENDS RIGHT DRAWER ================= */}
-      <FriendsRightDrawer />
-
-      {/* ================= 7-STEP ONBOARDING TOUR ================= */}
-      <OnboardingTour />
     </div>
   );
 }

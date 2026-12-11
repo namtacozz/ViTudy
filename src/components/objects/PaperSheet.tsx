@@ -78,27 +78,7 @@ export function PaperSheetComponent({ item, isSelected }: PaperSheetProps) {
   // Optical Character Recognition (OCR) directly from image paper sheet
   const handleRunOcr = async () => {
     if (!activePage?.image || isOcrScanning) return;
-    setIsOcrScanning(true);
-    try {
-      const Tesseract = await import('tesseract.js');
-      const result = await Tesseract.recognize(activePage.image, 'vie+eng', {
-        logger: () => {}
-      });
-      const extracted = normalizeNFC(result.data.text.trim());
-      if (extracted) {
-        if (updateItemPageText) {
-          updateItemPageText(item.id, 0, extracted);
-        }
-        setShowOcrText(true);
-      } else {
-        alert('Không tìm thấy văn bản rõ ràng trong ảnh.');
-      }
-    } catch (err: any) {
-      console.error('OCR Error:', err);
-      alert(`Không thể trích xuất chữ: ${err?.message || 'Lỗi xử lý ảnh'}`);
-    } finally {
-      setIsOcrScanning(false);
-    }
+    alert('Bản MVP hỗ trợ trích xuất văn bản trực tiếp từ tệp PDF, DOCX và TXT.');
   };
 
   const isFocusReading = focusedItemId === item.id;

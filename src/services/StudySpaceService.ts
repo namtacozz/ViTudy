@@ -31,25 +31,8 @@ export function deskItemToRow(item: DeskItem, spaceId: string): DeskDocumentInse
   const safeItemId = ensureUUID(item.id);
   const safeSpaceId = ensureUUID(spaceId);
 
-  let sourceDocsJson: Json | null = (item.sourceDocuments as unknown as Json) || null;
-  if (item.type === 'mind_map' && item.mindMapParentId) {
-    sourceDocsJson = { parentId: item.mindMapParentId } as unknown as Json;
-  }
-
-  let extraDataJson: Json | null = (item.examData as unknown as Json) || null;
-  if (item.type === 'sticker' && item.stickerData) {
-    extraDataJson = item.stickerData as unknown as Json;
-  } else if (item.type === 'artboard' && item.artboardData) {
-    extraDataJson = item.artboardData as unknown as Json;
-  } else if (item.type === 'board_game' && item.boardGameData) {
-    extraDataJson = item.boardGameData as unknown as Json;
-  } else if (item.type === 'spreadsheet' && item.spreadsheetData) {
-    extraDataJson = item.spreadsheetData as unknown as Json;
-  } else if (item.type === 'presentation' && item.presentationData) {
-    extraDataJson = item.presentationData as unknown as Json;
-  } else if (item.type === 'voice_note' && item.voiceNoteData) {
-    extraDataJson = item.voiceNoteData as unknown as Json;
-  }
+  const sourceDocsJson: Json | null = (item.sourceDocuments as unknown as Json) || null;
+  const extraDataJson: Json | null = (item.examData as unknown as Json) || null;
 
   return {
     id: safeItemId,
@@ -64,10 +47,10 @@ export function deskItemToRow(item: DeskItem, spaceId: string): DeskDocumentInse
     page_count: item.pageCount,
     current_page_index: item.currentPageIndex,
     is_binder: item.isBinder ?? false,
-    color_theme: item.codeLanguage || item.colorTheme || null,
+    color_theme: item.colorTheme || null,
     cover_color: item.coverColor || null,
-    sticky_text: item.codeSnippet || item.stickyText || null,
-    sticky_color: item.mindMapColor || item.stickyColor || null,
+    sticky_text: item.stickyText || null,
+    sticky_color: item.stickyColor || null,
     text_align: item.textAlign || null,
     is_bold: item.isBold ?? false,
     is_exam_sheet: item.isExamSheet ?? false,
@@ -78,15 +61,20 @@ export function deskItemToRow(item: DeskItem, spaceId: string): DeskDocumentInse
   };
 }
 
+const MVP_ITEM_TYPES = new Set(['paper', 'book', 'sticky_note', 'roadmap', 'exam_sheet']);
+
 export function rowToDeskItem(row: DeskDocumentRow, pages: PageContent[] = []): DeskItem {
   const safePages = (pages || []).map(p => ({
     ...p,
     title: p.title ? sanitizeDocumentText(p.title) : p.title,
     text: sanitizeDocumentText(p.text || ''),
   }));
+  const normalizedType = MVP_ITEM_TYPES.has(row.item_type)
+    ? (row.item_type as DeskItem['type'])
+    : 'paper';
   return {
     id: row.id,
-    type: row.item_type,
+    type: normalizedType,
     title: sanitizeDocumentText(row.title || ''),
     x: row.x,
     y: row.y,
@@ -105,20 +93,9 @@ export function rowToDeskItem(row: DeskDocumentRow, pages: PageContent[] = []): 
     isBold: row.is_bold,
     isExamSheet: row.is_exam_sheet,
     examData: (row.is_exam_sheet || row.item_type === 'exam_sheet' || row.item_type === 'paper') && row.exam_data ? (row.exam_data as any) : undefined,
-    sourceDocuments: row.item_type !== 'mind_map' && row.source_documents ? (row.source_documents as any) : undefined,
+    sourceDocuments: row.source_documents ? (row.source_documents as any) : undefined,
     width: row.width || undefined,
     height: row.height || undefined,
-    codeSnippet: row.item_type === 'code_block' ? (row.sticky_text || undefined) : undefined,
-    codeLanguage: row.item_type === 'code_block' ? (row.color_theme || 'javascript') : undefined,
-    mindMapColor: row.item_type === 'mind_map' ? (row.sticky_color || undefined) : undefined,
-    mindMapShape: row.item_type === 'mind_map' ? (row.color_theme as any) : undefined,
-    mindMapParentId: row.item_type === 'mind_map' && row.source_documents ? (row.source_documents as any)?.parentId : undefined,
-    stickerData: row.item_type === 'sticker' && row.exam_data ? (row.exam_data as any) : undefined,
-    artboardData: (row.item_type as string) === 'artboard' && row.exam_data ? (row.exam_data as any) : undefined,
-    boardGameData: (row.item_type as string) === 'board_game' && row.exam_data ? (row.exam_data as any) : undefined,
-    spreadsheetData: (row.item_type as string) === 'spreadsheet' && row.exam_data ? (row.exam_data as any) : undefined,
-    presentationData: (row.item_type as string) === 'presentation' && row.exam_data ? (row.exam_data as any) : undefined,
-    voiceNoteData: (row.item_type as string) === 'voice_note' && row.exam_data ? (row.exam_data as any) : undefined,
   };
 }
 
