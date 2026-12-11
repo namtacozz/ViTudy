@@ -31,7 +31,7 @@ import {
 import { KnowInheritPublishModal } from './KnowInheritPublishModal';
 import { SelectSpaceForDocModal } from './SelectSpaceForDocModal';
 import { ModalErrorBoundary } from '@/components/common/ModalErrorBoundary';
-import { INITIAL_MARKET_ITEMS, MarketItem } from '@/data/marketMockData';
+import { INITIAL_MARKET_ITEMS, MARKET_CATEGORIES, MarketCategory, MarketItem } from '@/data/marketMockData';
 import { getPurchasedItemIds, recordPurchasedItemId } from '@/services/MarketPurchaseStorage';
 import { KnowInheritService } from '@/services/KnowInheritService';
 
@@ -82,7 +82,7 @@ export function MarketModal({ isOpen, onClose, onEnterDesk }: MarketModalProps) 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<'all' | 'book' | 'paper' | 'exam'>('all');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'math' | 'ai_ml' | 'cs' | 'software' | 'data'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | MarketCategory>('all');
   const [minScore, setMinScore] = useState<number>(0);
   const [maxPrice, setMaxPrice] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'score' | 'price_asc'>('newest');
@@ -238,14 +238,8 @@ export function MarketModal({ isOpen, onClose, onEnterDesk }: MarketModalProps) 
   };
 
   const getCategoryLabel = (category: string) => {
-    switch (category) {
-      case 'math': return 'Toán học';
-      case 'ai_ml': return 'Trí tuệ nhân tạo';
-      case 'cs': return 'Khoa học máy tính';
-      case 'software': return 'Kỹ thuật phần mềm';
-      case 'data': return 'Khoa học dữ liệu';
-      default: return category;
-    }
+    const found = MARKET_CATEGORIES.find(c => c.id === category);
+    return found ? found.label : category;
   };
 
   const getTypeLabel = (type: 'book' | 'paper' | 'exam') => {
@@ -481,14 +475,7 @@ export function MarketModal({ isOpen, onClose, onEnterDesk }: MarketModalProps) 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
                 {/* Category pills */}
-                {[
-                  { id: 'all', label: 'Tất cả môn' },
-                  { id: 'ai_ml', label: 'AI/ML' },
-                  { id: 'math', label: 'Toán học' },
-                  { id: 'cs', label: 'Khoa học máy tính' },
-                  { id: 'data', label: 'Khoa học dữ liệu' },
-                  { id: 'software', label: 'Kỹ thuật phần mềm' },
-                ].map(cat => (
+                {MARKET_CATEGORIES.map(cat => (
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id as any)}

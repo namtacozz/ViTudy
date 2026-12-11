@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-11 19:45 — main (Làm Sạch Chợ Tài Liệu & Chuẩn Hóa 16 Tài Liệu Thật Phủ 8 Lĩnh Vực)
+- Task: Loại bỏ hoàn toàn bản ghi Board Game, tài liệu rỗng và bản trùng lặp khỏi Chợ tài liệu KnowInherit; chuẩn hóa kho 16 tài liệu học thuật đầy đủ phủ 8 lĩnh vực MVP.
+- Changed:
+  - `src/data/marketMockData.ts`: Thay 40 mục cũ bằng 16 tài liệu chuẩn (9 sách chuyên sâu 4–5 trang có KaTeX, 3 tờ tóm tắt, 4 bộ đề thi trắc nghiệm 6 câu kèm đáp án & giải thích) phủ 8 lĩnh vực (`MARKET_CATEGORIES`: Toán học, AI & Học máy, Khoa học máy tính, Kỹ thuật phần mềm, Khoa học dữ liệu, Kinh tế & Quản trị, Vật lý & Sinh học, Ngoại ngữ & Luật).
+  - `src/services/KnowInheritService.ts` & `src/services/MarketService.ts`: Thêm bộ lọc phòng vệ `isValidPublishedListing()` chặn tuyệt đối các bản ghi Board Game/Bản vẽ mới/rỗng (`< 80` ký tự) và khử trùng lặp tiêu đề từ DB; sửa lỗi map sai tên cột ở `MarketService.ts`.
+  - `src/components/modals/MarketModal.tsx`, `src/app/market/page.tsx`, `src/components/modals/KnowInheritPublishModal.tsx`: Đồng bộ bộ lọc 8 lĩnh vực dùng chung `MARKET_CATEGORIES` và chặn đăng tài liệu dưới 120 ký tự.
+  - `supabase/migrations/0022_clean_and_expand_know_inherit.sql`: Migration dọn sạch 10 bản ghi rác/trùng trên DB và upsert 16 tài liệu chuẩn.
+- Verified by: `npx tsc --noEmit` (0 lỗi), `pnpm test` (25/25 files, 86/86 tests pass), `pnpm run docs:check` (OK).
+- Open follow-ups: Chạy `0022_clean_and_expand_know_inherit.sql` trên Supabase SQL Editor nếu muốn dọn trực tiếp các dòng rác cũ trong DB (tầng frontend đã tự lọc sạch).
+
+---
+
 ## 2026-12-11 19:15 — main (Tinh Gọn Dự Án Về Chuẩn MVP Core)
 - Task: Rà soát và tinh gọn toàn bộ dự án ViTudy về đúng chuẩn MVP tập trung vào vòng lặp cốt lõi (Bàn học 2.5D + 4 vật thể học tập + Inteline & STudy AI/Non-AI + Chợ KnowInherit 85/15 + Thanh toán VietQR + Dashboard + Mobile Companion).
 - Changed:

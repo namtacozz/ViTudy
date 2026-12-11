@@ -1,5 +1,6 @@
 import { getSupabase } from '@/lib/supabase';
 import { MarketItem, INITIAL_MARKET_ITEMS } from '@/data/marketMockData';
+import { KnowInheritService } from './KnowInheritService';
 
 export interface ListingReview {
   id: string;
@@ -20,52 +21,8 @@ export class MarketService {
     search?: string;
     sort?: 'newest' | 'oldest' | 'score' | 'price_asc' | 'price_desc';
   }): Promise<MarketItem[]> {
-    const supabase = getSupabase();
-    let items: MarketItem[] = [...INITIAL_MARKET_ITEMS];
-
-    if (supabase) {
-      try {
-        let query = supabase
-          .from('know_inherit_listings')
-          .select('*')
-          .eq('status', 'published');
-
-        if (filters?.category && filters.category !== 'all') {
-          query = query.eq('tier', filters.category.toUpperCase());
-        }
-
-        if (filters?.type && filters.type !== 'all') {
-          query = query.eq('item_type', filters.type);
-        }
-
-        if (filters?.search) {
-          const safeSearch = filters.search.replace(/[%_]/g, '');
-          query = query.or(`title.ilike.%${safeSearch}%,summary.ilike.%${safeSearch}%`);
-        }
-
-        const { data, error } = await query;
-        if (!error && data && data.length > 0) {
-          // Merge database listings with mock listings
-          const dbItems: MarketItem[] = data.map((d: any) => ({
-            id: d.id,
-            title: d.title,
-            author: d.author_name || 'Tác giả',
-            aiScore: d.ai_score || 90,
-            price: d.price || 15,
-            type: d.item_type || 'book',
-            category: d.tier?.toLowerCase() || 'ai_ml',
-            date: new Date(d.created_at).toLocaleDateString('vi-VN'),
-            summary: d.summary || '',
-            previewText: d.preview_content || d.summary || '',
-            pageCount: d.page_count || 1,
-            downloadsCount: d.downloads_count || 0,
-            isAuthorVerified: true,
-            updatedDate: new Date(d.created_at).toLocaleDateString('vi-VN'),
-          }));
-          items = [...dbItems, ...INITIAL_MARKET_ITEMS];
-        }
-      } catch {}
-    }
+    const { items: fetchedItems } = await KnowInheritService.fetchPublishedListings();
+    let items: MarketItem[] = fetchedItems.length > 0 ? [...fetchedItems] : [...INITIAL_MARKET_ITEMS];
 
     // Apply in-memory search and filter for fallback consistency
     if (filters?.category && filters.category !== 'all') {

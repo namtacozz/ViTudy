@@ -1,5 +1,5 @@
 import { getSupabase } from '@/lib/supabase';
-import type { MarketItem } from '@/data/marketMockData';
+import { INITIAL_MARKET_ITEMS, type MarketCategory, type MarketItem } from '@/data/marketMockData';
 
 export interface DbListingRow {
   id: string;
@@ -17,12 +17,39 @@ export interface DbListingRow {
   created_at: string;
 }
 
-function mapSubjectToCategory(subject: string | null): MarketItem['category'] {
+const BLOCKED_LISTING_TITLES = [
+  'board game',
+  'boardgame',
+  'bản vẽ mới',
+  'trang 2',
+  'trò chơi',
+];
+
+export function isValidPublishedListing(row: DbListingRow): boolean {
+  const titleLower = (row.title || '').trim().toLowerCase();
+  if (!titleLower) return false;
+  if (BLOCKED_LISTING_TITLES.some((kw) => titleLower.includes(kw))) {
+    return false;
+  }
+
+  const rawPages = Array.isArray(row.pages) ? row.pages : [];
+  if (rawPages.length === 0) return false;
+
+  const totalTextLen = rawPages.reduce((sum, p) => sum + (p?.text || '').trim().length, 0);
+  if (totalTextLen < 80) return false;
+
+  return true;
+}
+
+function mapSubjectToCategory(subject: string | null): MarketCategory {
   const s = (subject || '').toLowerCase();
-  if (s.includes('toán') || s.includes('xác suất') || s.includes('giải tích')) return 'math';
+  if (s.includes('toán') || s.includes('xác suất') || s.includes('giải tích') || s.includes('đại số')) return 'math';
   if (s.includes('ai') || s.includes('trí tuệ') || s.includes('học máy')) return 'ai_ml';
-  if (s.includes('dữ liệu') && !s.includes('công nghệ thông tin')) return 'data';
-  if (s.includes('phần mềm') || s.includes('kinh tế')) return 'software';
+  if (s.includes('dữ liệu') && !s.includes('cấu trúc')) return 'data';
+  if (s.includes('phần mềm') || s.includes('web') || s.includes('react') || s.includes('kiến trúc')) return 'software';
+  if (s.includes('kinh tế') || s.includes('quản trị')) return 'economics';
+  if (s.includes('vật lý') || s.includes('sinh học') || s.includes('hóa học') || s.includes('cơ học')) return 'science';
+  if (s.includes('ngoại ngữ') || s.includes('ielts') || s.includes('luật') || s.includes('pháp luật')) return 'humanities';
   return 'cs';
 }
 
@@ -41,7 +68,7 @@ function formatDateVN(iso: string): string {
     const yyyy = d.getFullYear();
     return `${dd}/${mm}/${yyyy}`;
   } catch {
-    return '01/01/2026';
+    return '01/12/2026';
   }
 }
 
@@ -52,6 +79,9 @@ export function mapDbRowToMarketItem(row: DbListingRow, purchasedIds: Set<string
     text: p.text || '',
   }));
   const preview = row.preview_content || row.summary || '';
+  const curatedMatch = INITIAL_MARKET_ITEMS.find(
+    (m) => m.id === row.id || m.title.trim().toLowerCase() === row.title.trim().toLowerCase()
+  );
 
   return {
     id: row.id,
@@ -60,14 +90,16 @@ export function mapDbRowToMarketItem(row: DbListingRow, purchasedIds: Set<string
     aiScore: row.ai_quality_score,
     price: row.price,
     type: mapDocTypeToItemType(row.doc_type, mappedPages.length),
-    category: mapSubjectToCategory(row.subject),
+    category: curatedMatch?.category || mapSubjectToCategory(row.subject),
+    subjectLabel: row.subject || curatedMatch?.subjectLabel,
     date: formatDateVN(row.created_at),
     summary: row.summary || preview.slice(0, 180) + (preview.length > 180 ? '...' : ''),
     previewText: preview,
     purchased: purchasedIds.has(row.id),
-    pages: mappedPages,
-    pageCount: mappedPages.length || 1,
-    downloadsCount: 0,
+    pages: curatedMatch?.pages?.length ? curatedMatch.pages : mappedPages,
+    examQuestions: curatedMatch?.examQuestions,
+    pageCount: mappedPages.length || curatedMatch?.pageCount || 1,
+    downloadsCount: curatedMatch?.downloadsCount || 0,
     updatedDate: formatDateVN(row.created_at),
     isAuthorVerified: true,
     aiReviewCount: 1,
@@ -77,7 +109,7 @@ export function mapDbRowToMarketItem(row: DbListingRow, purchasedIds: Set<string
 export const KnowInheritService = {
   async fetchPublishedListings(userId?: string | null): Promise<{ items: MarketItem[]; fromServer: boolean }> {
     const supabase = getSupabase();
-    if (!supabase) return { items: [], fromServer: false };
+    if (!supabase) return { items: [...INITIAL_MARKET_ITEMS], fromServer: false };
 
     try {
       const [{ data: listings, error }, purchasedRes] = await Promise.all([
@@ -96,19 +128,40 @@ export const KnowInheritService = {
       ]);
 
       if (error || !listings) {
-        return { items: [], fromServer: false };
+        return { items: [...INITIAL_MARKET_ITEMS], fromServer: false };
       }
 
       const purchasedIds = new Set<string>(
         (purchasedRes.data || []).map((p: { listing_id: string }) => p.listing_id)
       );
 
+      // 1. Lọc sạch bản ghi rác/Board Game/rỗng và khử trùng lặp tiêu đề
+      const seenTitles = new Set<string>();
+      const validServerItems: MarketItem[] = [];
+      for (const row of listings as DbListingRow[]) {
+        if (!isValidPublishedListing(row)) continue;
+        const normTitle = row.title.trim().toLowerCase();
+        if (seenTitles.has(normTitle)) continue;
+        seenTitles.add(normTitle);
+        validServerItems.push(mapDbRowToMarketItem(row, purchasedIds));
+      }
+
+      // 2. Bổ sung các tài liệu chuẩn từ INITIAL_MARKET_ITEMS chưa có trên DB để đảm bảo đủ bộ MVP
+      const mergedItems: MarketItem[] = [...validServerItems];
+      for (const curated of INITIAL_MARKET_ITEMS) {
+        const normTitle = curated.title.trim().toLowerCase();
+        if (!seenTitles.has(normTitle) && !mergedItems.some((m) => m.id === curated.id)) {
+          seenTitles.add(normTitle);
+          mergedItems.push({ ...curated, purchased: purchasedIds.has(curated.id) });
+        }
+      }
+
       return {
-        items: (listings as DbListingRow[]).map((row) => mapDbRowToMarketItem(row, purchasedIds)),
+        items: mergedItems,
         fromServer: true,
       };
     } catch {
-      return { items: [], fromServer: false };
+      return { items: [...INITIAL_MARKET_ITEMS], fromServer: false };
     }
   },
 
@@ -121,6 +174,11 @@ export const KnowInheritService = {
     previewText: string;
     pages: Array<{ pageNumber: number; title?: string; text: string }>;
   }): Promise<{ ok: boolean; listing?: MarketItem; error?: string }> {
+    const totalTextLen = (params.pages || []).reduce((sum, p) => sum + (p?.text || '').trim().length, 0);
+    if (totalTextLen < 120) {
+      return { ok: false, error: 'Tài liệu quá ngắn hoặc chưa có nội dung thực tế (tối thiểu 120 ký tự).' };
+    }
+
     const supabase = getSupabase();
     if (!supabase) {
       return { ok: false, error: 'Chưa kết nối cơ sở dữ liệu Supabase.' };

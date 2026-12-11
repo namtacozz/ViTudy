@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MarketItem } from '@/data/marketMockData';
+import { MARKET_CATEGORIES, MarketCategory, MarketItem } from '@/data/marketMockData';
 import { MarketService } from '@/services/MarketService';
 import { useViToken } from '@/context/ViTokenContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -72,7 +72,7 @@ export default function MarketPage() {
   const [shareTitle, setShareTitle] = useState('');
   const [shareAuthor, setShareAuthor] = useState('Thành (Bạn)');
   const [shareType, setShareType] = useState<'book' | 'paper' | 'exam'>('paper');
-  const [shareCategory, setShareCategory] = useState<'math' | 'ai_ml' | 'cs' | 'software' | 'data'>('cs');
+  const [shareCategory, setShareCategory] = useState<MarketCategory>('cs');
   const [shareSummary, setShareSummary] = useState('');
   const [sharePreview, setSharePreview] = useState('');
 
@@ -170,14 +170,7 @@ export default function MarketPage() {
     alert('Đăng tài liệu thành công! Bạn nhận được +2 ViToken đóng góp tri thức.');
   };
 
-  const CATEGORIES = [
-    { id: 'all', label: 'Tất cả môn học' },
-    { id: 'ai_ml', label: 'Trí tuệ nhân tạo (AI/ML)' },
-    { id: 'math', label: 'Toán học & Giải tích' },
-    { id: 'cs', label: 'Khoa học máy tính' },
-    { id: 'data', label: 'Khoa học dữ liệu' },
-    { id: 'software', label: 'Kỹ thuật phần mềm' },
-  ];
+  const CATEGORIES = MARKET_CATEGORIES;
 
   const TYPES = [
     { id: 'all', label: 'Tất cả loại', icon: null },
@@ -195,14 +188,8 @@ export default function MarketPage() {
   };
 
   const getCategoryLabel = (category: string) => {
-    switch (category) {
-      case 'math': return 'Toán học';
-      case 'ai_ml': return 'Trí tuệ nhân tạo';
-      case 'cs': return 'Khoa học máy tính';
-      case 'software': return 'Kỹ thuật phần mềm';
-      case 'data': return 'Khoa học dữ liệu';
-      default: return category;
-    }
+    const found = MARKET_CATEGORIES.find(c => c.id === category);
+    return found ? found.label : category;
   };
 
   const displayedItems = items.filter(item => {
@@ -799,11 +786,9 @@ export default function MarketPage() {
                     onChange={e => setShareCategory(e.target.value as any)}
                     className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-800 focus:outline-none focus:border-stone-800 cursor-pointer"
                   >
-                    <option value="cs">Khoa học máy tính</option>
-                    <option value="ai_ml">Trí tuệ nhân tạo (AI/ML)</option>
-                    <option value="math">Toán học & Giải tích</option>
-                    <option value="data">Khoa học dữ liệu</option>
-                    <option value="software">Kỹ thuật phần mềm</option>
+                    {MARKET_CATEGORIES.filter(c => c.id !== 'all').map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.label}</option>
+                    ))}
                   </select>
                 </div>
               </div>

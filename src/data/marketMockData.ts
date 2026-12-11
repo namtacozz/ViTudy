@@ -1,5 +1,15 @@
 import { ExamQuestion } from '@/types/studyspace';
 
+export type MarketCategory =
+  | 'math'
+  | 'ai_ml'
+  | 'cs'
+  | 'software'
+  | 'data'
+  | 'economics'
+  | 'science'
+  | 'humanities';
+
 export interface MarketItem {
   id: string;
   title: string;
@@ -7,7 +17,8 @@ export interface MarketItem {
   aiScore: number;
   price: number;
   type: 'book' | 'paper' | 'exam';
-  category: 'math' | 'ai_ml' | 'cs' | 'software' | 'data';
+  category: MarketCategory;
+  subjectLabel?: string;
   date: string; // DD/MM/YYYY
   summary: string;
   previewText: string;
@@ -21,1104 +32,957 @@ export interface MarketItem {
   aiReviewCount?: number;
 }
 
+export const MARKET_CATEGORIES: { id: 'all' | MarketCategory; label: string }[] = [
+  { id: 'all', label: 'Tất cả lĩnh vực' },
+  { id: 'math', label: 'Toán học' },
+  { id: 'ai_ml', label: 'AI & Học máy' },
+  { id: 'cs', label: 'Khoa học máy tính' },
+  { id: 'software', label: 'Kỹ thuật phần mềm' },
+  { id: 'data', label: 'Khoa học dữ liệu' },
+  { id: 'economics', label: 'Kinh tế & Quản trị' },
+  { id: 'science', label: 'Vật lý & Sinh học' },
+  { id: 'humanities', label: 'Ngoại ngữ & Luật' },
+];
+
 export const INITIAL_MARKET_ITEMS: MarketItem[] = [
-  // 1. Math - Book
+  // 1. Toán học — Book (15V, Hạng B)
   {
-    id: 'mkt-01',
-    title: 'Tuyển tập 100 Câu Hỏi Tối Ưu Giải Tích & Đại Số Tuyến Tính',
-    author: 'Lê Hoàng (Khoa CNTT)',
-    aiScore: 95,
-    price: 50,
-    type: 'book',
-    category: 'math',
-    date: '05/11/2026',
-    summary: 'Trọng tâm giải tích hàm nhiều biến, đạo hàm ma trận, ứng dụng trong lan truyền ngược mạng nơ-ron.',
-    previewText: 'CHƯƠNG 1: ĐẠO HÀM MA TRẬN & TỐI ƯU HOÁ KHÔNG RÀNG BUỘC\n1.1 Khái niệm vi phân toàn phần trong Rn.\n1.2 Ma trận Hessian và quy tắc kiểm tra cực trị địa phương: Điểm cực tiểu ngặt khi H(x*) xác định dương.',
-    pages: [
-      { 
-        title: 'Chương 1: Đạo hàm Ma trận & Tối ưu hóa không ràng buộc', 
-        text: `## 1.1 Cơ sở Vi phân Ma trận trong Học máy
-Trong tối ưu hóa học sâu, việc tính gradient của hàm mất mát vô hướng $f(X)$ theo ma trận tham số $X \\in \\mathbb{R}^{m \\times n}$ là nền tảng cốt lõi của thuật toán lan truyền ngược.
-
-Đạo hàm của hàm $f$ theo ma trận $X$ được định nghĩa qua ma trận các đạo hàm riêng:
-
-$$\\nabla_X f(X) = \\left[ \\frac{\\partial f}{\\partial X_{ij}} \\right]_{i=1, j=1}^{m, n}$$
-
-Các quy tắc vi phân thường gặp:
-• Đạo hàm tích vô hướng vector: $\\nabla_x (a^T x) = a$.
-• Đạo hàm dạng toàn phương: $\\nabla_x (x^T A x) = (A + A^T)x$. Khi $A$ là ma trận đối xứng: $\\nabla_x (x^T A x) = 2Ax$.
-• Đạo hàm hàm mất mát bình phương tối thiểu (MSE): Với $L(w) = \\|Xw - y\\|_2^2$, gradient tương ứng là $\\nabla_w L(w) = 2X^T(Xw - y)$.` 
-      },
-      { 
-        title: 'Chương 2: Ma trận Hessian & Phân tích Độ cong', 
-        text: `## 2.1 Ma trận Đạo hàm bậc hai Hessian
-Để khảo sát độ cong cục bộ của bề mặt hàm mất mát xung quanh điểm dừng $x^*$, ta sử dụng ma trận Hessian:
-
-$$H(x) = \\nabla^2 f(x) = \\left[ \\frac{\\partial^2 f}{\\partial x_i \\partial x_j} \\right]_{i,j=1}^n$$
-
-Phân loại điểm dừng theo giá trị riêng của $H(x^*)$:
-• Cực tiểu địa phương ngặt: Ma trận Hessian xác định dương ($H \\succ 0$), tức là mọi giá trị riêng $\\lambda_i > 0$.
-• Cực đại địa phương ngặt: Ma trận Hessian xác định âm ($H \\prec 0$), tức là mọi giá trị riêng $\\lambda_i < 0$.
-• Điểm yên ngựa (Saddle point): Tồn tại ít nhất một giá trị riêng dương và một giá trị riêng âm. Đây là thách thức phổ biến nhất khi huấn luyện mạng nơ-ron sâu.` 
-      },
-      { 
-        title: 'Chương 3: Tối ưu có ràng buộc & Nhân tử Lagrange', 
-        text: `## 3.1 Điều kiện Karush-Kuhn-Tucker (KKT)
-Xem xét bài toán tối ưu hóa lồi có ràng buộc tổng quát:
-$$\\min_{x} f(x) \\quad \\text{thỏa mãn} \\quad g_i(x) \\le 0, \\; h_j(x) = 0$$
-
-Hàm Lagrange mở rộng:
-$$\\mathcal{L}(x, \\lambda, \\mu) = f(x) + \\sum_{j} \\lambda_j h_j(x) + \\sum_{i} \\mu_i g_i(x)$$
-
-Hệ điều kiện tối ưu KKT bao gồm 4 nhóm:
-• Stationarity: $\\nabla_x \\mathcal{L}(x^*, \\lambda^*, \\mu^*) = 0$.
-• Primal feasibility: $g_i(x^*) \\le 0$ và $h_j(x^*) = 0$.
-• Dual feasibility: $\\mu_i^* \\ge 0$.
-• Complementary slackness: $\\mu_i^* g_i(x^*) = 0$ cho mọi $i$.` 
-      },
-      { 
-        title: 'Chương 4: Phân rã SVD & Nén thông tin PCA', 
-        text: `## 4.1 Phân rã Giá trị Suy biến (SVD)
-Mọi ma trận thực $A \\in \\mathbb{R}^{m \\times n}$ hạng $r$ đều có thể biểu diễn dưới dạng tích:
-
-$$A = U \\Sigma V^T = \\sum_{i=1}^r \\sigma_i u_i v_i^T$$
-
-Trong đó:
-• $U \\in \\mathbb{R}^{m \\times m}$: Ma trận trực giao chứa các vector riêng trái của $AA^T$.
-• $\\Sigma \\in \\mathbb{R}^{m \\times n}$: Ma trận đường chéo chứa các giá trị suy biến $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge \\sigma_r > 0$.
-• $V \\in \\mathbb{R}^{n \\times n}$: Ma trận trực giao chứa các vector riêng phải của $A^T A$.
-
-Định lý Eckart-Young: Ma trận xấp xỉ hạng $k < r$ tốt nhất theo chuẩn Frobenius chính là $A_k = \\sum_{i=1}^k \\sigma_i u_i v_i^T$, nền tảng của thuật toán nén ảnh và phân tích thành phần chính (PCA).` 
-      },
-      { 
-        title: 'Chương 5: Thuật toán Gradient Descent & Tốc độ hội tụ', 
-        text: `## 5.1 Các biến thể của Thuật toán Hạ Gradient
-Quy tắc cập nhật cơ bản: $\\theta^{(t+1)} = \\theta^{(t)} - \\eta \\nabla L(\\theta^{(t)})$.
-
-Các kỹ thuật tăng tốc hội tụ:
-• Momentum: Tích lũy quán tính từ các bước trước để vượt qua thung lũng dốc và điểm yên ngựa:
-$$v_{t+1} = \\gamma v_t + \\eta \\nabla L(\\theta_t), \\quad \\theta_{t+1} = \\theta_t - v_{t+1}$$
-• Adam (Adaptive Moment Estimation): Ước lượng cả moment bậc 1 (trung bình gradient) và moment bậc 2 (phương sai không định tâm), tự điều chỉnh learning rate riêng cho từng trọng số.` 
-      },
-      { 
-        title: 'Chương 6: Ứng dụng trong Lan truyền ngược (Backpropagation)', 
-        text: `## 6.1 Quy tắc Chuỗi trên Đồ thị Tính toán
-Giả sử mạng có hàm kích hoạt $z = W x + b$ và hàm mất mát $L$. Khi đó đạo hàm đối với trọng số $W$ được tính theo công thức tích ngoài:
-
-$$\\frac{\\partial L}{\\partial W} = \\delta \\cdot x^T$$
-
-Trong đó $\\delta = \\frac{\\partial L}{\\partial z}$ là sai số lan truyền ngược từ tầng trên. Việc lưu trữ activation $x$ trong lượt thuận (forward pass) là lý do vì sao việc huấn luyện đòi hỏi dung lượng VRAM lớn.` 
-      }
-    ]
-  },
-
-  // 2. Data - Paper
-  {
-    id: 'mkt-02',
-    title: 'Sổ Tay Tóm Tắt Xác Suất Thống Kê & Phân Tích Dữ Liệu',
-    author: 'Trần Minh Đức',
-    aiScore: 89,
-    price: 15,
-    type: 'paper',
-    category: 'data',
-    date: '04/11/2026',
-    summary: 'Các phân phối xác suất quan trọng (Gaussian, Poisson, Bernoulli), định lý giới hạn trung tâm, kiểm định giả thuyết.',
-    previewText: 'PHẦN 1: CÁC PHÂN PHỐI XÁC SUẤT CỐT LÕI\n- Phân phối Chuẩn: N(mu, sigma^2).\n- Định lý Giới hạn Trung tâm: Tổng các biến ngẫu nhiên độc lập hội tụ về phân phối chuẩn.',
-    pages: [
-      { 
-        title: 'Phần 1: Các Phân phối Xác suất Cốt lõi', 
-        text: `## 1. Phân phối Rời rạc & Liên tục
-• Phân phối Bernoulli: $P(X = 1) = p, \\; P(X = 0) = 1 - p$. Kỳ vọng $E(X) = p$, Phương sai $\\text{Var}(X) = p(1 - p)$.
-• Phân phối Chuẩn (Gaussian) $\\mathcal{N}(\\mu, \\sigma^2)$:
-$$f(x) = \\frac{1}{\\sigma \\sqrt{2\\pi}} \\exp\\left( -\\frac{(x - \\mu)^2}{2\\sigma^2} \\right)$$
-• Quy tắc 68-95-99.7: 68.3% dữ liệu nằm trong $[\mu - \sigma, \mu + \sigma]$, 95.4% nằm trong $[\mu - 2\sigma, \mu + 2\sigma]$, 99.7% nằm trong $[\mu - 3\sigma, \mu + 3\sigma]$.
-
-Định lý Giới hạn Trung tâm (CLT):
-Cho $X_1, X_2, \\dots, X_n$ là các biến ngẫu nhiên độc lập cùng phân phối có kỳ vọng $\\mu$ và phương sai $\\sigma^2$. Khi $n \\to \\infty$, trung bình mẫu $\\bar{X}_n$ hội tụ theo phân phối:
-$$\\frac{\\bar{X}_n - \\mu}{\\sigma / \\sqrt{n}} \\xrightarrow{d} \\mathcal{N}(0, 1)$$` 
-      },
-      { 
-        title: 'Phần 2: Kiểm định Giả thuyết & Suy diễn Thống kê', 
-        text: `## 2. Kiểm định Giả thuyết trong A/B Testing
-Quy trình 4 bước chuẩn mực:
-• Bước 1: Thiết lập giả thuyết vô hiệu $H_0: \\mu_1 = \\mu_2$ và đối thiết $H_1: \\mu_1 \\ne \\mu_2$.
-• Bước 2: Chọn mức ý nghĩa $\\alpha = 0.05$ (độ tin cậy 95%).
-• Bước 3: Tính giá trị thống kê kiểm định $t$ hoặc $z$:
-$$t = \\frac{\\bar{X}_1 - \\bar{X}_2}{\\sqrt{s_1^2/n_1 + s_2^2/n_2}}$$
-• Bước 4: So sánh $p$-value với $\\alpha$. Nếu $p$-value $< \\alpha$, bác bỏ $H_0$ và kết luận sự khác biệt có ý nghĩa thống kê.` 
-      }
-    ]
-  },
-
-  // 3. AI/ML - Exam
-  {
-    id: 'mkt-03',
-    title: 'Đề Thi Thử Trắc Nghiệm Học Máy Căn Bản & Phân Loại',
-    author: 'TS. Nguyễn Văn Hùng',
-    aiScore: 96,
-    price: 30,
-    type: 'exam',
-    category: 'ai_ml',
-    date: '03/11/2026',
-    summary: 'Bộ 10 câu hỏi trắc nghiệm chuẩn hóa về hồi quy tuyến tính, logistic regression, độ đo Precision/Recall và F1-score.',
-    previewText: 'Bộ đề thi kiểm tra kiến thức cốt lõi trước kỳ thi giữa kỳ môn Machine Learning, có giải thích đáp án chi tiết.',
-    examQuestions: [
-      {
-        id: 'q1',
-        question: 'Độ đo nào phù hợp nhất khi đánh giá mô hình phát hiện gian lận ngân hàng có tập dữ liệu mất cân bằng cao?',
-        options: ['Accuracy (Độ chính xác toàn phần)', 'F1-Score hoặc PR-AUC', 'MSE (Sai số toàn phương)', 'R2 Score'],
-        correctAnswer: 1,
-        explanation: 'Dữ liệu mất cân bằng nghiêm trọng khiến Accuracy bị sai lệch, cần dùng F1-score hoặc PR-AUC.'
-      },
-      {
-        id: 'q2',
-        question: 'Kỹ thuật Regularization L1 (Lasso) có đặc điểm nổi bật nào so với L2 (Ridge)?',
-        options: ['Làm nhỏ đồng đều mọi trọng số', 'Triệt tiêu trọng số về 0 giúp chọn lọc đặc trưng (Sparsity)', 'Làm tăng nguy cơ Overfitting', 'Không phụ thuộc siêu tham số lambda'],
-        correctAnswer: 1,
-        explanation: 'L1 regularization tạo ra các trọng số bằng đúng 0, hữu ích cho việc lọc biến và nén mô hình.'
-      },
-      {
-        id: 'q3',
-        question: 'Hàm kích hoạt nào thường được sử dụng ở tầng đầu ra của bài toán phân loại đa lớp (Multi-class)?',
-        options: ['Sigmoid', 'ReLU', 'Softmax', 'Tanh'],
-        correctAnswer: 2,
-        explanation: 'Softmax chuyển đổi vector logit thành phân phối xác suất có tổng bằng 1 cho các lớp.'
-      }
-    ]
-  },
-
-  // 4. CS - Book
-  {
-    id: 'mkt-04',
-    title: 'Giáo Trình Cấu Trúc Dữ Liệu & Giải Thuật Toàn Tập',
-    author: 'ThS. Vũ Quang Minh',
-    aiScore: 92,
-    price: 45,
-    type: 'book',
-    category: 'cs',
-    date: '02/11/2026',
-    summary: 'Từ mảng, danh sách liên kết, cây nhị phân tìm kiếm đến đồ thị Dijkstra, Floyd-Warshall và quy hoạch động.',
-    previewText: 'CHƯƠNG 1: ĐỘ PHỨC TẠP THUẬT TOÁN BIG-O\nPhân tích thời gian chạy T(n) và bộ nhớ phụ O(1), O(n), O(n log n).',
-    pages: [
-      { 
-        title: 'Chương 1: Phân tích Độ phức tạp Big-O', 
-        text: `## 1.1 Ký hiệu tiệm cận trong Phân tích Thuật toán
-Để đánh giá hiệu quả của một thuật toán độc lập với phần cứng, ta sử dụng ký hiệu độ phức tạp thời gian tiệm cận:
-• Chặn trên $O(g(n))$: $T(n) \\le c \\cdot g(n)$ với mọi $n \\ge n_0$.
-• Chặn dưới $\\Omega(g(n))$: $T(n) \\ge c \\cdot g(n)$ với mọi $n \\ge n_0$.
-• Chặn chặt $\\Theta(g(n))$: $c_1 g(n) \\le T(n) \\le c_2 g(n)$.
-
-Các lớp độ phức tạp thường gặp (sắp xếp tăng dần):
-$$O(1) < O(\\log n) < O(n) < O(n \\log n) < O(n^2) < O(2^n) < O(n!)$$
-Định lý Thợ (Master Theorem) cho hệ thức đệ quy $T(n) = a T(n/b) + f(n)$ giúp xác định nhanh độ phức tạp của thuật toán Chia để trị.` 
-      },
-      { 
-        title: 'Chương 2: Danh sách liên kết & Ngăn xếp hàng đợi', 
-        text: `## 2.1 Cấu trúc Dữ liệu Tuyến tính Động
-So sánh Mảng tĩnh (Array) và Danh sách liên kết đơn (Singly Linked List):
-• Truy xuất ngẫu nhiên theo chỉ số: Mảng đạt $O(1)$, Linked List mất $O(n)$.
-• Chèn / Xóa ở đầu danh sách: Linked List đạt $O(1)$, Mảng mất $O(n)$ do dịch chuyển phần tử.
-
-Ngăn xếp (Stack - LIFO):
-• Ứng dụng: Đánh giá biểu thức tiền tố/hậu tố, quản lý Call Stack hệ điều hành, thuật toán duyệt theo chiều sâu DFS.
-Hàng đợi (Queue - FIFO):
-• Ứng dụng: Bộ đệm I/O Buffer, hàng đợi in ấn, thuật toán duyệt đồ thị theo chiều rộng BFS.` 
-      },
-      { 
-        title: 'Chương 3: Cây tìm kiếm nhị phân & Cây tự cân bằng AVL', 
-        text: `## 3.1 Cân bằng Cây để chống suy biến
-Cây tìm kiếm nhị phân (BST) có tính chất: Mọi nút con bên trái có khóa nhỏ hơn nút gốc, mọi nút con bên phải có khóa lớn hơn.
-
-Hiện tượng suy biến thành danh sách liên kết:
-Khi chèn các phần tử theo thứ tự tăng dần, chiều cao cây tăng lên $h = O(n)$, thao tác tìm kiếm suy biến về $O(n)$.
-
-Giải pháp cây AVL:
-• Hệ số cân bằng $BF(node) = height(left) - height(right) \\in \\{-1, 0, 1\\}$.
-• 4 phép xoay cân bằng chuẩn: Xoay Đơn Trái (Left Rotation), Xoay Đơn Phải (Right Rotation), Xoay Kép Trái-Phải (LR Rotation), Xoay Kép Phải-Trái (RL Rotation).
-• Đảm bảo chiều cao luôn giữ ở mức $O(\\log n)$ trong mọi trường hợp.` 
-      },
-      { 
-        title: 'Chương 4: Đồ thị & Các thuật toán duyệt DFS/BFS', 
-        text: `## 4.1 Biểu diễn và Duyệt Đồ thị
-Biểu diễn đồ thị $G = (V, E)$:
-• Ma trận kề (Adjacency Matrix): Chiếm $O(V^2)$ bộ nhớ, kiểm tra 2 đỉnh có nối nhau mất $O(1)$. Thích hợp đồ thị dày.
-• Danh sách kề (Adjacency List): Chiếm $O(V + E)$ bộ nhớ, tiết kiệm cho đồ thị thưa.
-
-Thuật toán duyệt:
-• BFS (Breadth-First Search): Dùng Hàng đợi (Queue), tìm đường đi ngắn nhất không trọng số, độ phức tạp $O(V + E)$.
-• DFS (Depth-First Search): Dùng Đệ quy / Ngăn xếp, phát hiện chu trình, sắp xếp topo (Topological Sort) cho đồ thị có hướng không chu trình (DAG).` 
-      },
-      { 
-        title: 'Chương 5: Đường đi ngắn nhất Dijkstra & Bellman-Ford', 
-        text: `## 5.1 Thuật toán Tìm đường trên Đồ thị có trọng số
-Thuật toán Dijkstra (Greedy):
-• Yêu cầu: Mọi cạnh phải có trọng số không âm ($w(e) \\ge 0$).
-• Cài đặt với Min-Heap / Priority Queue đạt độ phức tạp $O((V + E) \\log V)$.
-
-Thuật toán Bellman-Ford (Dynamic Programming):
-• Xử lý được đồ thị có trọng số âm.
-• Phát hiện chu trình âm (Negative Cycle) sau $V - 1$ lượt nới lỏng cạnh. Độ phức tạp $O(V \\cdot E)$.` 
-      },
-      { 
-        title: 'Chương 6: Quy hoạch động (Dynamic Programming)', 
-        text: `## 6.1 Nguyên lý Tối ưu con & Bảng phương án
-Hai dấu hiệu nhận biết bài toán Quy hoạch động:
-• Cấu trúc con tối ưu (Optimal Substructure): Lời giải bài toán lớn bao gồm lời giải tối ưu của các bài toán con.
-• Các bài toán con gối nhau (Overlapping Subproblems): Bài toán con được gọi lại nhiều lần.
-
-Bài toán Cái túi 0/1 (0/1 Knapsack):
-Gọi $DP[i][w]$ là giá trị lớn nhất khi chọn từ $i$ đồ vật đầu tiên với sức chứa balo $w$:
-$$DP[i][w] = \\max(DP[i-1][w], \\; DP[i-1][w - w_i] + v_i)$$
-Độ phức tạp $O(n \\cdot W)$ (giả đa thức).` 
-      }
-    ]
-  },
-
-  // 5. Software - Paper
-  {
-    id: 'mkt-05',
-    title: 'Cheat Sheet Design Patterns & Nguyên Lý SOLID',
-    author: 'Đặng Tuấn Kiệt (Senior Dev)',
-    aiScore: 94,
-    price: 15,
-    type: 'paper',
-    category: 'software',
-    date: '01/11/2026',
-    summary: 'Tóm lược 23 mẫu thiết kế GoF và 5 nguyên lý SOLID trên 1 trang trực quan, dễ áp dụng vào phỏng vấn.',
-    previewText: 'SOLID PRINCIPLES:\n- S: Single Responsibility (Một lý do thay đổi)\n- O: Open/Closed (Mở rộng, đóng sửa đổi)\n- L: Liskov Substitution\n- I: Interface Segregation\n- D: Dependency Inversion',
-    pages: [
-      { 
-        title: 'Phần 1: 5 Nguyên lý SOLID trong Thực tế', 
-        text: `## 1. Bản chất Kiến trúc của SOLID
-• S - Single Responsibility Principle (SRP): Một class chỉ nên có duy nhất một lý do để thay đổi (chỉ phục vụ một tác nhân duy nhất).
-• O - Open/Closed Principle (OCP): Thực thể phần mềm nên mở cho việc mở rộng (extension) nhưng đóng đối với việc sửa đổi trực tiếp (modification). Đạt được qua tính đa hình và Interface.
-• L - Liskov Substitution Principle (LSP): Các lớp con phải thay thế được lớp cha mà không làm thay đổi tính đúng đắn của chương trình.
-• I - Interface Segregation Principle (ISP): Nhiều interface nhỏ chuyên biệt tốt hơn một interface khổng lồ đa năng.
-• D - Dependency Inversion Principle (DIP): Module cấp cao không phụ thuộc module cấp thấp, cả hai cùng phụ thuộc vào trừu tượng (Abstraction).` 
-      },
-      { 
-        title: 'Phần 2: 23 Mẫu Thiết Kế GoF Cần Nhớ Khi Phỏng Vấn', 
-        text: `## 2. Phân loại Mẫu Thiết kế Gang of Four (GoF)
-Nhóm Khởi tạo (Creational Patterns):
-• Singleton: Đảm bảo class chỉ có 1 thể hiện duy nhất toàn cục.
-• Factory Method & Abstract Factory: Ủy quyền khởi tạo đối tượng cho lớp con, che giấu logic new cụ thể.
-• Builder: Tách việc khởi dựng đối tượng phức tạp khỏi biểu diễn của nó.
-
-Nhóm Cấu trúc (Structural Patterns):
-• Adapter: Cầu nối giữa 2 interface không tương thích.
-• Decorator: Gắn thêm trách nhiệm động cho đối tượng mà không sửa đổi lớp gốc.
-• Facade: Cung cấp giao diện đơn giản hóa cho một hệ thống con phức tạp.
-
-Nhóm Hành vi (Behavioral Patterns):
-• Observer: Cơ chế đăng ký thông báo một-nhiều (cốt lõi của React state & Event-driven).
-• Strategy: Đóng gói các thuật toán hoán đổi cho nhau tại thời gian chạy runtime.` 
-      }
-    ]
-  },
-
-  // 6. AI/ML - Book
-  {
-    id: 'mkt-06',
-    title: 'Nhập Môn Học Sâu & Thị Giác Máy Tính (CNNs)',
-    author: 'Lab Trí Tuệ Nhân Tạo ViTudy',
-    aiScore: 97,
-    price: 50,
-    type: 'book',
-    category: 'ai_ml',
-    date: '31/10/2026',
-    summary: 'Kiến trúc mạng tích chập từ LeNet, AlexNet, VGG đến ResNet với kết nối tắt Skip Connection.',
-    previewText: 'CHƯƠNG 1: TÍCH CHẬP 2D & LỌC TÍN HIỆU\nCách hoạt động của Kernel, Stride, Padding và lớp Pooling giảm số chiều.',
-    pages: [
-      { 
-        title: 'Chương 1: Phép tích chập 2D & Trích xuất Đặc trưng', 
-        text: `## 1.1 Toán học của Phép Tích Chập (Convolution)
-Tích chập 2D giữa ảnh đầu vào $I$ và bộ lọc (Kernel) $K$ kích thước $k \\times k$:
-
-$$S(i, j) = (I * K)(i, j) = \\sum_{m} \\sum_{n} I(i - m, j - n) K(m, n)$$
-
-Các siêu tham số cơ bản:
-• Stride ($S$): Bước nhảy của cửa sổ trượt. $S > 1$ giúp giảm kích thước không gian mà không cần pooling.
-• Padding ($P$): Chèn thêm các giá trị 0 quanh viền ảnh. Công thức kích thước đầu ra:
-$$O = \\left\\lfloor \\frac{W - K + 2P}{S} \\right\\rfloor + 1$$
-• Bất biến tịnh tiến (Translation Equivariance): Bộ lọc chia sẻ trọng số (Weight Sharing) giúp nhận diện đặc trưng ở bất kỳ vị trí nào trên ảnh.` 
-      },
-      { 
-        title: 'Chương 2: Kiến trúc AlexNet & Xu hướng Mạng Sâu', 
-        text: `## 2.1 Cột mốc ImageNet 2012
-AlexNet đã tạo nên bước ngoặt lịch sử nhờ 3 cải tiến then chốt:
-• Sử dụng hàm kích hoạt ReLU ($f(x) = \\max(0, x)$) thay thế Sigmoid, loại bỏ hiện tượng bão hòa đạo hàm ở các vùng dương.
-• Kỹ thuật Dropout (tỉ lệ 0.5) trong các tầng fully connected để chống Overfitting.
-• Tận dụng GPU NVIDIA để tính toán song song ma trận kích thước lớn.` 
-      },
-      { 
-        title: 'Chương 3: ResNet & Kết Nối Tắt Skip Connections', 
-        text: `## 3.1 Giải quyết Triệt tiêu Gradient trong Mạng Cực Sâu
-Khi tăng số tầng từ 20 lên 56 tầng, mạng truyền thống gặp hiện tượng suy thoái (Degradation Problem) do gradient triệt tiêu khi lan truyền qua nhiều ma trận trọng số.
-
-Khối dư Residual Block:
-$$y = \\mathcal{F}(x, \\{W_i\\}) + x$$
-Nhờ nhánh tắt đồng nhất (Identity Shortcut $+ x$), gradient khi lan truyền ngược luôn có thành phần $+1$:
-$$\\frac{\\partial L}{\\partial x} = \\frac{\\partial L}{\\partial y} \\left( \\frac{\\partial \\mathcal{F}}{\\partial x} + I \\right)$$
-Điều này bảo đảm gradient không bao giờ bị triệt tiêu, cho phép huấn luyện thành công các mạng sâu hàng trăm tầng (ResNet-50, ResNet-101, ResNet-152).` 
-      },
-      { 
-        title: 'Chương 4: Phân đoạn Ảnh với U-Net', 
-        text: `## 4.1 Kiến trúc Encoder-Decoder đối xứng
-U-Net được thiết kế đặc thù cho bài toán phân đoạn ảnh y tế (Medical Image Segmentation):
-• Nhánh nén (Encoder): Trích xuất đặc trưng ngữ nghĩa mức cao qua các khối Conv + MaxPool.
-• Nhánh giải nén (Decoder): Khôi phục độ phân giải không gian qua phép Upsampling / Transposed Conv.
-• Skip Connections liên tầng: Chuyển trực tiếp bản đồ đặc trưng chi tiết từ Encoder sang Decoder để bảo toàn ranh giới vật thể sắc nét.` 
-      },
-      { 
-        title: 'Chương 5: Nhận diện Vật thể YOLO (You Only Look Once)', 
-        text: `## 5.1 Nhận diện Vật thể Thời gian thực
-Khác với mô hình hai giai đoạn (Faster R-CNN), YOLO xem bài toán phát hiện vật thể như một bài toán hồi quy duy nhất từ điểm ảnh sang tọa độ hộp bao và xác suất lớp.
-• Chia ảnh thành lưới $S \\times S$. Mỗi ô lưới dự đoán $B$ bounding boxes $(x, y, w, h, \\text{confidence})$ và $C$ phân phối lớp.
-• Tốc độ xử lý vượt trội đạt >60 FPS, phù hợp triển khai trực tiếp trên camera biên và xe tự hành.` 
-      }
-    ]
-  },
-
-  // 7. Math - Exam
-  {
-    id: 'mkt-07',
-    title: 'Đề Thi Thử Giải Tích 2: Tích Phân Kép & Đường Mặt',
-    author: 'Khoa Toán Ứng Dụng',
+    id: '00000000-0000-4000-8000-000000000101',
+    title: 'Giải tích toán học — Đạo hàm, Tích phân & Giới hạn',
+    author: 'TS. Nguyễn Minh Tuấn (ĐH Bách Khoa)',
     aiScore: 88,
-    price: 20,
-    type: 'exam',
+    price: 15,
+    type: 'book',
     category: 'math',
-    date: '30/10/2026',
-    summary: 'Kiểm tra kỹ năng đổi biến trong tọa độ cực, công thức Green, Gauss-Ostrogradsky và Stokes.',
-    previewText: '10 câu hỏi trắc nghiệm rèn luyện phương pháp tính tích phân bội hai, bội ba và ứng dụng cơ học.',
-    examQuestions: [
+    subjectLabel: 'Toán học',
+    date: '02/12/2026',
+    summary: 'Hệ thống kiến thức giải tích hàm một biến và nhiều biến: giới hạn, liên tục, đạo hàm, tích phân Riemann và chuỗi Taylor.',
+    previewText: 'Chương 1: Giới hạn dãy số & Hàm số liên tục. Chương 2: Đạo hàm, vi phân và quy tắc L’Hôpital. Chương 3: Tích phân xác định và ứng dụng hình học.',
+    pageCount: 4,
+    downloadsCount: 142,
+    isAuthorVerified: true,
+    pages: [
       {
-        id: 'qm1',
-        question: 'Công thức Green liên hệ tích phân đường loại hai với tích phân kép trên miền đóng D có biên C là gì?',
-        options: ['∬ (dQ/dx - dP/dy) dxdy', '∬ (dP/dx + dQ/dy) dxdy', '∬ (dQ/dy - dP/dx) dxdy', '∬ (P*Q) dxdy'],
-        correctAnswer: 0,
-        explanation: 'Định lý Green: ∮ (Pdx + Qdy) = ∬ (dQ/dx - dP/dy) dxdy.'
+        title: 'Chương 1: Giới hạn & Hàm số liên tục',
+        text: `## 1.1 Khái niệm Giới hạn hàm số
+Cho hàm số $f(x)$ xác định trên một lân cận của điểm $x_0$ (có thể trừ tại $x_0$). Ta nói $\\lim_{x \\to x_0} f(x) = L$ nếu với mọi $\\varepsilon > 0$, tồn tại $\\delta > 0$ sao cho:
+$$0 < |x - x_0| < \\delta \\implies |f(x) - L| < \\varepsilon$$
+
+Các giới hạn cơ bản cần ghi nhớ:
+• $\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$
+• $\\lim_{x \\to \\infty} \\left(1 + \\frac{1}{x}\\right)^x = e \\approx 2.71828$
+• $\\lim_{x \\to 0} \\frac{e^x - 1}{x} = 1$ và $\\lim_{x \\to 0} \\frac{\\ln(1+x)}{x} = 1$
+
+Hàm số $f(x)$ liên tục tại $x_0$ khi và chỉ khi $\\lim_{x \\to x_0} f(x) = f(x_0)$. Định lý giá trị trung gian (Bolzano-Cauchy): nếu $f$ liên tục trên $[a, b]$ và $f(a)f(b) < 0$ thì tồn tại ít nhất một nghiệm $c \\in (a, b)$ sao cho $f(c) = 0$.`
       },
       {
-        id: 'qm2',
-        question: 'Khi đổi biến tích phân kép sang tọa độ cực x = r cos(phi), y = r sin(phi), định thức Jacobi J bằng bao nhiêu?',
-        options: ['1', 'r', 'r^2', 'cos(phi)'],
-        correctAnswer: 1,
-        explanation: 'Jacobian của phép biến đổi tọa độ cực là J = r.'
-      }
-    ]
-  },
+        title: 'Chương 2: Đạo hàm, Vi phân & Khai triển Taylor',
+        text: `## 2.1 Định nghĩa Đạo hàm & Ý nghĩa Hình học
+Đạo hàm tại $x_0$ đo tốc độ biến thiên tức thời của hàm số và là hệ số góc tiếp tuyến tại $(x_0, f(x_0))$:
+$$f'(x_0) = \\lim_{\\Delta x \\to 0} \\frac{f(x_0 + \\Delta x) - f(x_0)}{\\Delta x}$$
 
-  // 8. Software - Book
-  {
-    id: 'mkt-08',
-    title: 'Lập Trình Web Hiện Đại với React & Next.js App Router',
-    author: 'Phạm Nhật Huy',
-    aiScore: 91,
-    price: 40,
-    type: 'book',
-    category: 'software',
-    date: '29/10/2026',
-    summary: 'Chuyên sâu Server Components, Streaming SSR, Suspense và quản lý state không gian học 2.5D.',
-    previewText: 'CHƯƠNG 1: SERVER VS CLIENT COMPONENTS\nTối ưu bundle size bằng cách giữ logic nặng trên Node.js runtime.',
-    pages: [
-      { 
-        title: 'Chương 1: Kiến trúc App Router & Server Components', 
-        text: `## 1.1 Sự dịch chuyển từ Pages sang App Router
-Next.js App Router chuyển đổi mô hình render mặc định sang React Server Components (RSC):
-• Server Components chạy 100% trên môi trường Node.js/Edge, không bao gồm dependencies trong JavaScript bundle gửi về trình duyệt.
-• Client Components ('use client') chỉ cần thiết khi cần tương tác DOM (onClick, onChange), React Hooks (useState, useEffect) hoặc Web APIs (localStorage, Canvas).` 
+## 2.2 Quy tắc L’Hôpital & Công thức Taylor
+• Khi gặp dạng vô định $\\frac{0}{0}$ hoặc $\\frac{\\infty}{\\infty}$: $\\lim_{x \\to a} \\frac{f(x)}{g(x)} = \\lim_{x \\to a} \\frac{f'(x)}{g'(x)}$ (nếu giới hạn vế phải tồn tại).
+• Khai triển Maclaurin bậc $n$ quanh $0$:
+$$f(x) = \\sum_{k=0}^{n} \\frac{f^{(k)}(0)}{k!} x^k + o(x^n)$$
+Ví dụ: $e^x = 1 + x + \\frac{x^2}{2!} + \\frac{x^3}{3!} + o(x^3)$, giúp xấp xỉ nhanh giá trị hàm số và đánh giá giới hạn phức tạp.`
       },
-      { 
-        title: 'Chương 2: Streaming SSR & Suspense Boundaries', 
-        text: `## 2.1 Tối ưu Core Web Vitals với HTTP Streaming
-Thay vì chờ toàn bộ dữ liệu truy vấn từ cơ sở dữ liệu mới trả về trang HTML (khiến TTFB tăng cao), Next.js sử dụng kỹ thuật chunked transfer encoding:
-• Trả về ngay phần khung giao diện tĩnh (Navbar, Sidebar, Skeleton).
-• Bọc các khối dữ liệu chậm bên trong <Suspense fallback={<Skeleton />}>.
-• Khi dữ liệu sẵn sàng, máy chủ stream các khối HTML thay thế vào đúng vị trí trên trang sống mà không cần reload.` 
+      {
+        title: 'Chương 3: Tích phân & Định lý Cơ bản của Vi tích phân',
+        text: `## 3.1 Định lý Newton-Leibniz
+Nếu $f(x)$ liên tục trên $[a, b]$ và $F(x)$ là một nguyên hàm của $f(x)$ ($F'(x) = f(x)$), thì:
+$$\\int_a^b f(x)\\,dx = F(b) - F(a)$$
+
+Hai phương pháp tính tích phân trọng tâm:
+• **Đổi biến số:** Đặt $u = g(x) \\implies du = g'(x)\\,dx$, đổi cận tương ứng.
+• **Tích phân từng phần:** $\\int u\\,dv = uv - \\int v\\,du$ (ưu tiên đặt $u$ theo thứ tự Logarit – Đa thức – Lượng giác – Mũ).
+
+Ứng dụng thực tế: Tính diện tích hình phẳng $S = \\int_a^b |f(x) - g(x)|\\,dx$, thể tích vật thể tròn xoay $V = \\pi \\int_a^b [f(x)]^2\\,dx$ và độ dài cung đường cong.`
       },
-      { 
-        title: 'Chương 3: Tối ưu hiệu năng 60 FPS trên Canvas Không gian', 
-        text: `## 3.1 Quy chuẩn Triệt tiêu Re-render Thừa
-Kinh nghiệm tối ưu không gian bàn học 2.5D:
-• Tách trạng thái điều khiển camera (pan, zoom) khỏi cây render của các vật thể con.
-• Sử dụng kỹ thuật Viewport Culling (chỉ render các phần tử nằm trong khung nhìn hiển thị).
-• Ghi nhớ (memoize) các phép biến đổi CSS transform và biên dịch trước KaTeX sang chuỗi HTML tĩnh.` 
+      {
+        title: 'Chương 4: Chuỗi số & Tiêu chuẩn Hội tụ',
+        text: `## 4.1 Chuỗi số dương & Các tiêu chuẩn kiểm tra
+Chuỗi $\\sum_{n=1}^{\\infty} u_n$ hội tụ chỉ khi dãy tổng riêng $S_N = \\sum_{n=1}^N u_n$ có giới hạn hữu hạn. Điều kiện cần để hội tụ là $\\lim_{n \\to \\infty} u_n = 0$.
+
+Các tiêu chuẩn phổ biến cho chuỗi số dương ($u_n > 0$):
+• **Tiêu chuẩn D’Alembert (Tỉ số):** Xét $D = \\lim_{n \\to \\infty} \\frac{u_{n+1}}{u_n}$. Nếu $D < 1$ chuỗi hội tụ; $D > 1$ chuỗi phân kỳ.
+• **Tiêu chuẩn Cauchy (Căn số):** Xét $C = \\lim_{n \\to \\infty} \\sqrt[n]{u_n}$. Nếu $C < 1$ hội tụ; $C > 1$ phân kỳ.
+• **Chuỗi Riemann:** $\\sum_{n=1}^\\infty \\frac{1}{n^\\alpha}$ hội tụ khi $\\alpha > 1$ và phân kỳ khi $\\alpha \\le 1$.`
       }
     ]
   },
 
-  // 9. CS - Paper
+  // 2. Toán học — Book (30V, Hạng A)
   {
-    id: 'mkt-09',
-    title: 'Bảng Tra Cứu Câu Lệnh Git & Quy Trình GitFlow',
-    author: 'Lê Thanh Bình',
-    aiScore: 86,
-    price: 10,
-    type: 'paper',
-    category: 'cs',
-    date: '28/10/2026',
-    summary: 'Toàn bộ câu lệnh rebase, cherry-pick, merge squash, stash và mẹo khôi phục commit mất bằng reflog.',
-    previewText: 'MẸO KHÔI PHỤC COMMIT: git reflog -> git reset --hard HEAD@{n}.\nQUY TRÌNH REBASE: git fetch origin -> git rebase origin/main.',
-    pages: [
-      { 
-        title: 'Git Master Cheat Sheet & Xử lý Xung đột', 
-        text: `## 1. Cứu hộ Commit & Nhánh với Git Reflog
-• Khôi phục commit lỡ reset --hard:
-\`git reflog\` (xem lịch sử HEAD@{n}) -> \`git reset --hard HEAD@{n}\`.
-• Rebase an toàn với nhánh chính:
-\`git fetch origin && git rebase origin/main\`.
-• Gộp nhiều commit thành một commit duy nhất:
-\`git reset --soft HEAD~N && git commit -m "feat: commit tổng hợp"\`.
-• Lưu nhanh các thay đổi chưa hoàn tất:
-\`git stash push -m "tam thoi"\` và khôi phục lại bằng \`git stash pop\`.` 
-      }
-    ]
-  },
-
-  // 10. AI/ML - Paper
-  {
-    id: 'mkt-10',
-    title: 'Tóm Tắt Mô Hình Transformer & Cơ Chế Attention',
-    author: 'Trần Bảo Long (AI Researcher)',
-    aiScore: 98,
-    price: 25,
-    type: 'paper',
-    category: 'ai_ml',
-    date: '27/10/2026',
-    summary: 'Công thức toán học Self-Attention, Multi-Head Attention, Positional Encoding và FlashAttention.',
-    previewText: 'ATTENTION FORMULA:\nAttention(Q, K, V) = softmax(Q * K^T / sqrt(d_k)) * V.\nĐộ phức tạp O(N^2) theo chiều dài ngữ cảnh.',
-    pages: [
-      { 
-        title: 'Phần 1: Toán học của Cơ chế Self-Attention', 
-        text: `## 1. Scaled Dot-Product Attention
-Cho ma trận Query $Q$, Key $K$ và Value $V$ kích thước $N \\times d_k$:
-
-$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left( \\frac{Q K^T}{\\sqrt{d_k}} \\right) V$$
-
-Ý nghĩa các thành phần:
-• Tích vô hướng $Q K^T$: Đo độ tương đồng ngữ nghĩa giữa từng cặp từ trong câu.
-• Tỉ lệ $\\sqrt{d_k}$: Giữ cho phương sai của tích vô hướng ở mức 1, ngăn softmax bị bão hòa đạo hàm ở các giá trị cực trị.
-• Ma trận xác suất $\\text{softmax}(\\cdot)$: Trọng số chú ý phản ánh mức độ liên quan giữa các token.` 
-      },
-      { 
-        title: 'Phần 2: Multi-Head Attention & Mã hóa Vị trí', 
-        text: `## 2. Đa đầu Chú ý (Multi-Head Attention)
-Cho phép mô hình đồng thời chú ý đến thông tin ở các không gian biểu diễn khác nhau:
-
-$$\\text{MultiHead}(Q, K, V) = \\text{Concat}(\\text{head}_1, \\dots, \\text{head}_h) W^O$$
-trong đó $\\text{head}_i = \\text{Attention}(Q W_i^Q, K W_i^K, V W_i^V)$.
-
-Mã hóa Vị trí Sinusoidal (Positional Encoding):
-Vì Transformer xử lý song song toàn bộ chuỗi nên cần bổ sung thông tin thứ tự:
-$$PE_{(pos, 2i)} = \\sin\\left( \\frac{pos}{10000^{2i/d}} \\right), \\quad PE_{(pos, 2i+1)} = \\cos\\left( \\frac{pos}{10000^{2i/d}} \\right)$$` 
-      }
-    ]
-  },
-
-  // 11. Data - Book
-  {
-    id: 'mkt-11',
-    title: 'Học Máy Cho Phân Tích Dữ Liệu Lớn & Big Data',
-    author: 'Võ Minh Khôi',
-    aiScore: 89,
-    price: 35,
-    type: 'book',
-    category: 'data',
-    date: '26/10/2026',
-    summary: 'Xử lý dữ liệu phân tán với PySpark, mô hình MapReduce, tối ưu truy vấn SQL và feature store.',
-    previewText: 'CHƯƠNG 1: NGUYÊN LÝ MAPREDUCE\nCách dữ liệu được chia nhỏ thành các partition và tính toán song song.',
-    pages: [
-      { title: 'Chương 1: MapReduce & RDD', text: 'Cấu trúc Resilient Distributed Datasets trong Apache Spark.' },
-      { title: 'Chương 2: DataFrames & SparkSQL', text: 'Tối ưu hóa Catalyst Optimizer và lập kế hoạch thực thi truy vấn.' },
-      { title: 'Chương 3: Feature Engineering', text: 'Chuẩn hóa, mã hóa one-hot và vector assembler quy mô lớn.' },
-      { title: 'Chương 4: Huấn luyện phân tán', text: 'Spark MLlib và chiến lược đồng bộ tham số Parameter Server.' },
-      { title: 'Chương 5: Stream Processing', text: 'Xử lý luồng thời gian thực với Spark Structured Streaming.' }
-    ]
-  },
-
-  // 12. CS - Exam
-  {
-    id: 'mkt-12',
-    title: 'Đề Thi Trắc Nghiệm Hệ Điều Hành & Quản Lý Bộ Nhớ',
-    author: 'Khoa Công Nghệ Máy Tính',
+    id: '00000000-0000-4000-8000-000000000102',
+    title: 'Đại số tuyến tính — Không gian vectơ & Ma trận',
+    author: 'PGS. Lê Hoàng (Khoa Toán - Tin)',
     aiScore: 93,
-    price: 25,
-    type: 'exam',
-    category: 'cs',
-    date: '25/10/2026',
-    summary: 'Tiến trình, luồng, đồng bộ khóa Mutex/Semaphore, Deadlock và bộ nhớ ảo Phân trang Paging.',
-    previewText: 'Kiểm tra toàn diện kiến thức Hệ điều hành Linux/Windows dành cho sinh viên IT năm 2 và năm 3.',
-    examQuestions: [
+    price: 30,
+    type: 'book',
+    category: 'math',
+    subjectLabel: 'Toán học',
+    date: '04/12/2026',
+    summary: 'Không gian vectơ, ánh xạ tuyến tính, định thức, trị riêng và phân rã SVD ứng dụng trực tiếp trong AI và Đồ họa 3D.',
+    previewText: 'Chương 1: Hệ phương trình tuyến tính & Phép khử Gauss. Chương 2: Không gian vectơ & Cơ sở. Chương 3: Trị riêng, vectơ riêng & Chéo hóa ma trận.',
+    pageCount: 5,
+    downloadsCount: 215,
+    isAuthorVerified: true,
+    pages: [
       {
-        id: 'qos1',
-        question: 'Điều kiện nào sau đây KHÔNG PHẢI là một trong 4 điều kiện cần để xảy ra Deadlock (bế tắc)?',
-        options: ['Mutual Exclusion', 'Hold and Wait', 'Preemption (Cho phép cưỡng chế)', 'Circular Wait'],
-        correctAnswer: 2,
-        explanation: 'Điều kiện để xảy ra Deadlock là NO PREEMPTION (không cho phép cưỡng chế tài nguyên).'
+        title: 'Chương 1: Ma trận & Phép khử Gauss',
+        text: `## 1.1 Hệ phương trình tuyến tính $Ax = b$
+Mọi hệ $m$ phương trình tuyến tính $n$ ẩn đều viết gọn dưới dạng ma trận $Ax = b$ với $A \\in \\mathbb{R}^{m \\times n}$.
+Ba phép biến đổi sơ cấp trên dòng bảo toàn tập nghiệm:
+• Hoán vị hai dòng ($R_i \\leftrightarrow R_j$).
+• Nhân một dòng với hằng số khác 0 ($R_i \\leftarrow c R_i, c \\ne 0$).
+• Cộng bội của một dòng vào dòng khác ($R_i \\leftarrow R_i + c R_j$).
+
+Định lý Kronecker-Capelli: Hệ $Ax = b$ có nghiệm khi và chỉ khi $\\text{rank}(A) = \\text{rank}([A|b])$. Nếu $\\text{rank}(A) = n$ (số ẩn), nghiệm là duy nhất.`
       },
       {
-        id: 'qos2',
-        question: 'Hiện tượng Thrashing trong quản lý bộ nhớ ảo xảy ra khi nào?',
-        options: ['CPU bị quá nhiệt', 'Thời gian tráo đổi trang (paging) lớn hơn thời gian thực thi lệnh', 'Bộ nhớ RAM còn trống quá nhiều', 'Ổ cứng bị đầy bộ nhớ'],
-        correctAnswer: 1,
-        explanation: 'Thrashing xảy ra khi hệ điều hành tốn phần lớn thời gian để tráo đổi trang vào/ra khỏi đĩa.'
+        title: 'Chương 2: Không gian vectơ & Độc lập tuyến tính',
+        text: `## 2.1 Tổ hợp tuyến tính & Số chiều (Dimension)
+Tập vectơ $\{v_1, v_2, \\dots, v_k\}$ gọi là độc lập tuyến tính nếu phương trình:
+$$c_1 v_1 + c_2 v_2 + \\dots + c_k v_k = 0$$
+chỉ có duy nhất nghiệm tầm thường $c_1 = c_2 = \\dots = c_k = 0$.
+
+Một hệ vừa độc lập tuyến tính vừa sinh ra toàn bộ không gian $V$ được gọi là một **cơ sở (Basis)** của $V$. Số phần tử của một cơ sở bất kỳ là số chiều $\\dim(V)$. Định lý hạng-không (Rank-Nullity):
+$$\\text{rank}(A) + \\dim(\\ker A) = n$$`
+      },
+      {
+        title: 'Chương 3: Định thức & Ma trận nghịch đảo',
+        text: `## 3.1 Tính chất của Định thức $\\det(A)$
+Cho ma trận vuông $A \\in \\mathbb{R}^{n \\times n}$. Các mệnh đề sau tương đương nhau:
+• $A$ khả nghịch (tồn tại $A^{-1}$ sao cho $AA^{-1} = I_n$).
+• $\\det(A) \\ne 0$.
+• $\\text{rank}(A) = n$.
+• Các cột (và các hàng) của $A$ độc lập tuyến tính.
+• $0$ không phải là giá trị riêng của $A$.
+
+Quy tắc nhân định thức: $\\det(AB) = \\det(A)\\det(B)$ và $\\det(A^{-1}) = \\frac{1}{\\det(A)}$.`
+      },
+      {
+        title: 'Chương 4: Trị riêng, Vectơ riêng & Chéo hóa',
+        text: `## 4.1 Đa thức đặc trưng
+Số vô hướng $\\lambda$ là giá trị riêng của $A$ và $v \\ne 0$ là vectơ riêng tương ứng nếu:
+$$Av = \\lambda v \\iff (A - \\lambda I)v = 0$$
+Các giá trị riêng là nghiệm của phương trình đặc trưng $\\det(A - \\lambda I) = 0$.
+
+Nếu $A$ có đủ $n$ vectơ riêng độc lập tuyến tính lập thành ma trận $P$, ta có thể chéo hóa: $A = P D P^{-1}$ với $D = \\text{diag}(\\lambda_1, \\dots, \\lambda_n)$, giúp tính lũy thừa $A^k = P D^k P^{-1}$ cực nhanh trong chuỗi Markov và giải hệ vi phân.`
+      },
+      {
+        title: 'Chương 5: Phân rã SVD & Ứng dụng PCA',
+        text: `## 5.1 Phân rã Giá trị Suy biến (SVD)
+Mọi ma trận thực $A \\in \\mathbb{R}^{m \\times n}$ hạng $r$ đều phân tích được thành:
+$$A = U \\Sigma V^T = \\sum_{i=1}^r \\sigma_i u_i v_i^T$$
+Trong đó $U, V$ là các ma trận trực giao ($U^T U = I, V^T V = I$) và $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge \\sigma_r > 0$ là các giá trị suy biến.
+Định lý Eckart-Young khẳng định $A_k = \\sum_{i=1}^k \\sigma_i u_i v_i^T$ là xấp xỉ hạng $k$ tốt nhất theo chuẩn Frobenius — nền tảng của nén ảnh và giảm chiều dữ liệu PCA.`
       }
     ]
   },
 
-  // 13. Software - Exam
+  // 3. Khoa học máy tính — Book (30V, Hạng A)
   {
-    id: 'mkt-13',
-    title: 'Trắc Nghiệm Kiến Thức Lập Trình Hướng Đối Tượng Java',
-    author: 'CLB Lập Trình ViTudy',
+    id: '00000000-0000-4000-8000-000000000103',
+    title: 'Cấu trúc dữ liệu & Giải thuật — Từ Big-O đến Đồ thị',
+    author: 'ThS. Phạm Quốc Bảo',
+    aiScore: 94,
+    price: 30,
+    type: 'book',
+    category: 'cs',
+    subjectLabel: 'Khoa học máy tính',
+    date: '05/12/2026',
+    summary: 'Phân tích độ phức tạp Big-O, danh sách liên kết, cây cân bằng AVL/BST, bảng băm, quy hoạch động và thuật toán đồ thị Dijkstra/BFS/DFS.',
+    previewText: 'Chương 1: Đánh giá độ phức tạp thuật toán. Chương 2: Cây tìm kiếm nhị phân & Heap. Chương 3: Đồ thị BFS, DFS, Dijkstra & Quy hoạch động.',
+    pageCount: 4,
+    downloadsCount: 189,
+    isAuthorVerified: true,
+    pages: [
+      {
+        title: 'Chương 1: Độ phức tạp Thuật toán & Cấu trúc Tuyến tính',
+        text: `## 1.1 Ký pháp tiệm cận Big-O
+Thứ tự tăng trưởng phổ biến từ tối ưu nhất đến chậm nhất:
+$$O(1) < O(\\log n) < O(n) < O(n \\log n) < O(n^2) < O(2^n) < O(n!)$$
+
+So sánh Array và Linked List:
+• **Mảng động (Dynamic Array):** Truy cập ngẫu nhiên $O(1)$, thêm cuối trung bình $O(1)$, chèn/xóa giữa $O(n)$.
+• **Danh sách liên kết (Linked List):** Chèn/xóa tại con trỏ biết trước $O(1)$, tìm kiếm tuần tự $O(n)$.
+• **Stack (LIFO) & Queue (FIFO):** Nền tảng của đệ quy hệ thống, phân tích biểu thức và duyệt theo chiều rộng.`
+      },
+      {
+        title: 'Chương 2: Cây Nhị Phân, Heap & Bảng Băm',
+        text: `## 2.1 Binary Search Tree (BST) & AVL
+Trong BST, mọi khóa ở cây con trái đều nhỏ hơn nút gốc và cây con phải lớn hơn nút gốc. Độ phức tạp tìm kiếm là $O(h)$ với $h$ là chiều cao cây. Cây tự cân bằng (AVL / Red-Black) đảm bảo $h = O(\\log n)$ mọi lúc.
+
+## 2.2 Priority Queue (Min-Heap / Max-Heap)
+Cây nhị phân hoàn chỉnh lưu bằng mảng: nút cha $i$ có con tại $2i+1$ và $2i+2$. Lấy phần tử nhỏ nhất $O(1)$, thêm/xóa $O(\\log n)$.
+
+## 2.3 Bảng băm (Hash Table)
+Ánh xạ khóa qua hàm băm $h(k) \\bmod m$. Xử lý đụng độ bằng Chaining hoặc Open Addressing, đạt tra cứu trung bình $O(1)$.`
+      },
+      {
+        title: 'Chương 3: Thuật toán Đồ thị (BFS, DFS, Dijkstra)',
+        text: `## 3.1 Duyệt Đồ thị
+• **BFS (Breadth-First Search):** Dùng Queue, tìm đường đi ngắn nhất trên đồ thị không trọng số trong $O(V + E)$.
+• **DFS (Depth-First Search):** Dùng Stack/Đệ quy, ứng dụng phát hiện chu trình, sắp xếp tô-pô (Topological Sort) và tìm thành phần liên thông mạnh.
+
+## 3.2 Đường đi ngắn nhất & Cây khung nhỏ nhất
+• **Dijkstra:** Tìm đường đi ngắn nhất từ một đỉnh với trọng số không âm, độ phức tạp $O((V + E)\\log V)$ khi dùng Min-Heap.
+• **Kruskal & Prim:** Tìm cây khung nhỏ nhất (MST) bằng thuật toán tham lam và Union-Find (DSU).`
+      },
+      {
+        title: 'Chương 4: Chia để trị & Quy hoạch động (DP)',
+        text: `## 4.1 Định lý Thợ (Master Theorem)
+Với hệ thức $T(n) = aT(n/b) + f(n)$: Merge Sort và Quick Sort trung bình đạt $O(n \\log n)$. Tìm kiếm nhị phân đạt $O(\\log n)$.
+
+## 4.2 Quy hoạch động (Dynamic Programming)
+Áp dụng khi bài toán có hai tính chất: **cấu trúc con tối ưu** và **bài toán con gối nhau**.
+Các bài toán kinh điển: Balo 0/1 (0/1 Knapsack), Dãy con tăng dài nhất (LIS $O(n \\log n)$), Xâu con chung dài nhất (LCS $O(mn)$).`
+      }
+    ]
+  },
+
+  // 4. Khoa học dữ liệu — Book (15V, Hạng B)
+  {
+    id: '00000000-0000-4000-8000-000000000104',
+    title: 'Lý thuyết xác suất, Phân phối chuẩn & Thống kê suy luận',
+    author: 'ThS. Trần Minh Đức',
     aiScore: 90,
     price: 15,
-    type: 'exam',
-    category: 'software',
-    date: '24/10/2026',
-    summary: 'Bốn tính chất OOP, cơ chế JVM Garbage Collection, nạp chồng nạp đè và Java Collections.',
-    previewText: 'Bộ đề thi chuẩn hóa trắc nghiệm Java OCA giúp củng cố kiến thức phỏng vấn thực tập sinh.',
-    examQuestions: [
+    type: 'book',
+    category: 'data',
+    subjectLabel: 'Khoa học dữ liệu',
+    date: '03/12/2026',
+    summary: 'Không gian xác suất, định lý Bayes, các phân phối rời rạc/liên tục (Binomial, Poisson, Gaussian) và kiểm định giả thuyết thống kê.',
+    previewText: 'Chương 1: Xác suất có điều kiện & Định lý Bayes. Chương 2: Biến ngẫu nhiên & Kỳ vọng/Phương sai. Chương 3: Kiểm định giả thuyết & p-value.',
+    pageCount: 4,
+    downloadsCount: 164,
+    isAuthorVerified: true,
+    pages: [
       {
-        id: 'qj1',
-        question: 'Trong Java, từ khóa "final" đặt trước một phương thức (method) có ý nghĩa gì?',
-        options: ['Phương thức không thể bị ghi đè (override) ở lớp con', 'Phương thức không thể được gọi', 'Phương thức trả về hằng số', 'Phương thức là hàm tĩnh static'],
-        correctAnswer: 0,
-        explanation: 'Phương thức final ngăn không cho các lớp con override lại hành vi của nó.'
+        title: 'Chương 1: Không gian xác suất & Định lý Bayes',
+        text: `## 1.1 Tiên đề Kolmogorov & Xác suất có điều kiện
+Xác suất xảy ra biến cố $A$ khi biết biến cố $B$ đã xảy ra ($P(B) > 0$):
+$$P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}$$
+Hai biến cố $A, B$ độc lập khi $P(A \\cap B) = P(A)P(B)$.
+
+## 1.2 Định lý Bayes
+$$P(H \\mid E) = \\frac{P(E \\mid H) \\cdot P(H)}{P(E)}$$
+Trong đó $P(H)$ là xác suất tiên nghiệm (Prior), $P(E \\mid H)$ là khả năng hợp lý (Likelihood), và $P(H \\mid E)$ là xác suất hậu nghiệm (Posterior) — nền tảng của bộ lọc thư rác Naive Bayes và suy luận Bayes.`
+      },
+      {
+        title: 'Chương 2: Biến ngẫu nhiên, Kỳ vọng & Phương sai',
+        text: `## 2.1 Các tham số đặc trưng
+Với biến ngẫu nhiên liên tục có hàm mật độ $f(x)$:
+• **Kỳ vọng:** $E[X] = \\mu = \\int_{-\\infty}^{\\infty} x f(x)\\,dx$
+• **Phương sai:** $\\text{Var}(X) = \\sigma^2 = E[(X - \\mu)^2] = E[X^2] - (E[X])^2$
+• **Độ lệch chuẩn:** $\\sigma = \\sqrt{\\text{Var}(X)}$
+
+Tính chất tuyến tính của kỳ vọng: $E[aX + bY] = aE[X] + bE[Y]$ luôn đúng ngay cả khi $X$ và $Y$ không độc lập.`
+      },
+      {
+        title: 'Chương 3: Các Phân phối Xác suất Trọng yếu',
+        text: `## 3.1 Phân phối Rời rạc
+• **Nhị thức $B(n, p)$:** Số lần thành công trong $n$ phép thử Bernoulli độc lập, $E[X] = np$, $\\text{Var}(X) = np(1-p)$.
+• **Poisson $\\text{Pois}(\\lambda)$:** Mô hình hóa số sự kiện xảy ra trong một khoảng thời gian cố định, $E[X] = \\text{Var}(X) = \\lambda$.
+
+## 3.2 Phân phối Chuẩn (Gaussian) $\\mathcal{N}(\\mu, \\sigma^2)$
+Hàm mật độ hình chuông đối xứng qua $\\mu$. Quy tắc 68–95–99.7: khoảng $68.2\\%$ dữ liệu nằm trong $\\mu \\pm \\sigma$, $95.4\\%$ trong $\\mu \\pm 2\\sigma$, và $99.7\\%$ trong $\\mu \\pm 3\\sigma$.`
+      },
+      {
+        title: 'Chương 4: Định lý Giới hạn Trung tâm & Kiểm định Giả thuyết',
+        text: `## 4.1 Định lý Giới hạn Trung tâm (CLT)
+Khi cỡ mẫu $n$ đủ lớn ($n \\ge 30$), trung bình mẫu $\\bar{X}$ xấp xỉ phân phối chuẩn $\\mathcal{N}(\\mu, \\sigma^2/n)$ bất kể phân phối gốc của tổng thể là gì.
+
+## 4.2 Kiểm định Giả thuyết & p-value
+Đặt giả thuyết không $H_0$ và đối thuyết $H_1$. Chọn mức ý nghĩa $\\alpha = 0.05$: nếu $p\\text{-value} < \\alpha$, ta bác bỏ $H_0$ vì bằng chứng thống kê đủ mạnh. Sai lầm loại I là bác bỏ nhầm $H_0$ đúng; sai lầm loại II là chấp nhận nhầm $H_0$ sai.`
       }
     ]
   },
 
-  // 14. Math - Paper
+  // 5. Kinh tế & Quản trị — Paper (5V, Hạng C)
   {
-    id: 'mkt-14',
-    title: 'Bảng Công Thức Lượng Giác & Đạo Hàm Nhanh',
-    author: 'Phan Đình Trọng',
+    id: '00000000-0000-4000-8000-000000000105',
+    title: 'Kinh tế học vi mô — Cung cầu & Cân bằng thị trường',
+    author: 'TS. Vũ Lan Anh (ĐH Kinh tế)',
     aiScore: 87,
     price: 5,
     type: 'paper',
-    category: 'math',
-    date: '23/10/2026',
-    summary: 'Đầy đủ công thức nhân đôi, nhân ba, biến đổi tích thành tổng, đạo hàm hàm hợp và bảng tích phân cơ bản.',
-    previewText: 'Bảng tra cứu tốc hành phục vụ làm bài tập tính toán nhanh trong phòng thi.',
+    category: 'economics',
+    subjectLabel: 'Kinh tế & Quản trị',
+    date: '01/12/2026',
+    summary: 'Tóm tắt trọng tâm Kinh tế học vi mô: quy luật cung cầu, độ co giãn theo giá, thặng dư tiêu dùng, phân tích cận biên và 4 cấu trúc thị trường.',
+    previewText: '1. Đường cầu, đường cung và điểm cân bằng thị trường (P*, Q*). 2. Độ co giãn của cầu theo giá. 3. Phân tích lợi ích biên (MB) & chi phí biên (MC).',
+    pageCount: 3,
+    downloadsCount: 198,
+    isAuthorVerified: true,
     pages: [
-      { title: 'Bảng Đạo hàm & Lượng giác', text: 'Toàn bộ công thức sơ cấp và hàm lượng giác ngược arcsin, arccos, arctan.' }
-    ]
-  },
-
-  // 15. AI/ML - Book
-  {
-    id: 'mkt-15',
-    title: 'Xử Lý Ngôn Ngữ Tự Nhiên & Các Mô Hình Ngôn Ngữ Lớn (LLMs)',
-    author: 'TS. Hoàng Đức Thắng',
-    aiScore: 99,
-    price: 50,
-    type: 'book',
-    category: 'ai_ml',
-    date: '22/10/2026',
-    summary: 'Từ Word2Vec, GloVe, BERT, GPT đến kỹ thuật RAG, Prompt Engineering và Fine-tuning LoRA.',
-    previewText: 'CHƯƠNG 1: BIỂU DIỄN VĂN BẢN\nTừ One-hot Encoding, TF-IDF đến Vector nhúng ngữ nghĩa chiều sâu.',
-    pages: [
-      { title: 'Chương 1: Vector Embeddings', text: 'Biểu diễn từ trong không gian vector và độ tương đồng Cosine.' },
-      { title: 'Chương 2: BERT & Mô hình Masked LM', text: 'Cơ chế đọc hai chiều hiểu ngữ cảnh văn bản sâu sắc.' },
-      { title: 'Chương 3: GPT & Sinh văn bản', text: 'Autoregressive Language Modeling và học không cần mẫu Few-shot.' },
-      { title: 'Chương 4: Kỹ thuật RAG', text: 'Retrieval Augmented Generation kết hợp cơ sở tri thức ngoài.' },
-      { title: 'Chương 5: LoRA & Tinh chỉnh mô hình', text: 'Low-Rank Adaptation giảm 90% bộ nhớ khi huấn luyện lại LLM.' }
-    ]
-  },
-
-  // 16. CS - Book
-  {
-    id: 'mkt-16',
-    title: 'Mạng Máy Tính & Giao Thức Internet Toàn Tập',
-    author: 'Đỗ Hữu Đạt',
-    aiScore: 89,
-    price: 35,
-    type: 'book',
-    category: 'cs',
-    date: '21/10/2026',
-    summary: 'Mô hình OSI 7 tầng, giao thức TCP/IP, bắt tay 3 bước 3-Way Handshake, DNS, HTTP/2 và TLS 1.3.',
-    previewText: 'CHƯƠNG 1: MÔ HÌNH OSI VÀ TCP/IP\nSo sánh tầng ứng dụng, tầng vận chuyển, tầng mạng và liên kết dữ liệu.',
-    pages: [
-      { title: 'Chương 1: Các tầng mạng', text: 'Đóng gói dữ liệu (Encapsulation) từ Application xuống Physical.' },
-      { title: 'Chương 2: Giao thức TCP & UDP', text: 'Kiểm soát luồng Flow Control, chống nghẽn và cơ chế ACK.' },
-      { title: 'Chương 3: Định tuyến IP & Subnetting', text: 'Chia mạng con CIDR, giao thức OSPF và BGP trên Internet.' },
-      { title: 'Chương 4: Tầng Ứng Dụng DNS & HTTP', text: 'Phân giải tên miền và sự tiến hóa từ HTTP/1.1 đến HTTP/3 QUIC.' },
-      { title: 'Chương 5: An ninh mạng & Mã hóa', text: 'Mã hóa đối xứng, bất đối xứng RSA và chứng chỉ số SSL/TLS.' }
-    ]
-  },
-
-  // 17. Software - Paper
-  {
-    id: 'mkt-17',
-    title: 'Sổ Tay Thiết Kế Cơ Sở Dữ Liệu Quan Hệ Chuẩn Hóa 3NF',
-    author: 'Nguyễn Thị Mai',
-    aiScore: 92,
-    price: 15,
-    type: 'paper',
-    category: 'software',
-    date: '20/10/2026',
-    summary: 'Các dạng chuẩn 1NF, 2NF, 3NF, BCNF, kỹ thuật đánh chỉ mục B-Tree Index và tối ưu hóa câu lệnh SQL.',
-    previewText: 'QUY TẮC 3NF:\n- 1NF: Dữ liệu nguyên tử, không lặp cột.\n- 2NF: Thuộc tính không khóa phụ thuộc toàn bộ vào khóa chính.\n- 3NF: Không phụ thuộc bắc cầu.',
-    pages: [
-      { title: 'Chuẩn hóa CSDL & Tối ưu SQL', text: 'Mẹo thiết kế bảng chống dư thừa dữ liệu và chiến lược lập Index tối ưu.' }
-    ]
-  },
-
-  // 18. Data - Exam
-  {
-    id: 'mkt-18',
-    title: 'Đề Thi Thử Phân Tích Dữ Liệu Với Python & Pandas',
-    author: 'Data Science Hub',
-    aiScore: 91,
-    price: 20,
-    type: 'exam',
-    category: 'data',
-    date: '19/10/2026',
-    summary: 'Xử lý missing data, groupby, merge/join bảng dữ liệu, pivot table và trực quan hóa Matplotlib.',
-    previewText: 'Bộ câu hỏi trắc nghiệm kiểm tra kỹ năng thao tác DataFrame chuẩn bị cho đồ án thực tế.',
-    examQuestions: [
       {
-        id: 'qp1',
-        question: 'Phương thức nào trong Pandas được dùng để điền giá trị khuyết thiếu (NaN)?',
-        options: ['fillna()', 'dropna()', 'replace()', 'impute()'],
-        correctAnswer: 0,
-        explanation: 'Hàm df.fillna() thay thế các giá trị NaN bằng một giá trị cố định hoặc thống kê.'
+        title: '1. Quy luật Cung - Cầu & Điểm Cân bằng',
+        text: `## 1.1 Cơ chế Thị trường
+• **Luật cầu:** Khi các yếu tố khác không đổi (*Ceteris Paribus*), giá hàng hóa tăng làm lượng cầu giảm ($Q_D$ nghịch biến với $P$).
+• **Luật cung:** Giá tăng khuyến khích doanh nghiệp mở rộng sản xuất làm lượng cung tăng ($Q_S$ đồng biến với $P$).
+• **Điểm cân bằng thị trường:** Xác định tại $Q_D(P^*) = Q_S(P^*)$, nơi không có dư cung hay thiếu hụt.
+
+## 1.2 Độ co giãn của cầu theo giá ($E_d$)
+$$E_d = \\frac{\\%\\Delta Q_D}{\\%\\Delta P}$$
+Nếu $|E_d| > 1$ cầu co giãn mạnh (tăng giá sẽ làm giảm tổng doanh thu); nếu $|E_d| < 1$ cầu ít co giãn (hàng thiết yếu).`
+      },
+      {
+        title: '2. Phân tích Cận biên & Tối đa hóa Lợi nhuận',
+        text: `## 2.1 Nguyên lý Tối ưu Cận biên
+Mọi quyết định kinh tế hợp lý dựa trên so sánh **lợi ích biên ($MB$)** và **chi phí biên ($MC$)**:
+• Doanh nghiệp tối đa hóa lợi nhuận tại mức sản lượng $Q^*$ thỏa mãn $MR(Q^*) = MC(Q^*)$ (Doanh thu biên bằng Chi phí biên).
+• Người tiêu dùng tối đa hóa độ thỏa dụng khi tỷ lệ độ thỏa dụng biên trên mỗi đồng chi tiêu bằng nhau giữa các hàng hóa: $\\frac{MU_X}{P_X} = \\frac{MU_Y}{P_Y}$.`
+      },
+      {
+        title: '3. So sánh 4 Cấu trúc Thị trường',
+        text: `## 3.1 Phân loại Thị trường
+• **Cạnh tranh hoàn hảo:** Rất nhiều người bán, sản phẩm đồng nhất, không rào cản gia nhập, doanh nghiệp là người chấp nhận giá ($P = MR = MC$).
+• **Cạnh tranh độc quyền:** Nhiều người bán nhưng sản phẩm có sự khác biệt (thương hiệu, chất lượng), tự do gia nhập dài hạn.
+• **Độc quyền nhóm (Oligopoly):** Một số ít doanh nghiệp lớn chi phối, phụ thuộc chiến lược lẫn nhau (mô hình Lý thuyết trò chơi).
+• **Độc quyền thuần túy:** Duy nhất 1 nhà cung cấp, rào cản gia nhập tuyệt đối, gây mất mát vô ích (Deadweight Loss) cho xã hội.`
       }
     ]
   },
 
-  // 19. Math - Book
+  // 6. Vật lý & Sinh học — Paper (5V, Hạng C)
   {
-    id: 'mkt-19',
-    title: 'Đại Số Tuyến Tính Ứng Dụng Cho Khoa Học Dữ Liệu',
-    author: 'PGS.TS Trần Văn Hạnh',
+    id: '00000000-0000-4000-8000-000000000106',
+    title: 'Cơ học cổ điển — Ba định luật Newton & Bảo toàn năng lượng',
+    author: 'ThS. Đỗ Quang Huy',
+    aiScore: 86,
+    price: 5,
+    type: 'paper',
+    category: 'science',
+    subjectLabel: 'Vật lý & Sinh học',
+    date: '30/11/2026',
+    summary: 'Tổng hợp hệ thống công thức Cơ học Newton, hệ quy chiếu quán tính, công cơ học, động năng, thế năng và định luật bảo toàn động lượng.',
+    previewText: 'Định luật I (Quán tính), Định luật II (F = ma), Định luật III (Hành động - Phản hành động), Định luật bảo toàn cơ năng và động lượng.',
+    pageCount: 2,
+    downloadsCount: 112,
+    isAuthorVerified: true,
+    pages: [
+      {
+        title: '1. Ba Định luật Chuyển động của Newton',
+        text: `## 1.1 Các nguyên lý cơ bản
+• **Định luật I (Quán tính):** Một vật không chịu tác dụng của lực nào hoặc chịu các lực có hợp lực bằng 0 sẽ giữ nguyên trạng thái đứng yên hoặc chuyển động thẳng đều.
+• **Định luật II:** Gia tốc của vật cùng hướng với hợp lực tác dụng và tỷ lệ thuận với độ lớn hợp lực:
+$$\\vec{F}_{\\text{net}} = m\\vec{a} = \\frac{d\\vec{p}}{dt}$$
+• **Định luật III:** Khi vật A tác dụng lên vật B một lực $\\vec{F}_{AB}$, vật B đồng thời tác dụng lại vật A một phản lực $\\vec{F}_{BA} = -\\vec{F}_{AB}$ cùng phương, ngược chiều, cùng độ lớn (đặt vào hai vật khác nhau).`
+      },
+      {
+        title: '2. Công, Cơ năng & Định luật Bảo toàn',
+        text: `## 2.1 Năng lượng và Động lượng
+• **Công cơ học:** $A = F \\cdot s \\cdot \\cos\\alpha$. Công suất tức thời $P = \\vec{F} \\cdot \\vec{v}$.
+• **Động năng:** $W_đ = \\frac{1}{2}mv^2$. Định lý động năng: $A_{\\text{ngoại lực}} = \\Delta W_đ$.
+• **Bảo toàn cơ năng:** Trong trường lực thế (trọng lực, lực đàn hồi), nếu không có ma sát: $W = W_đ + W_t = \\text{const}$.
+• **Bảo toàn động lượng:** Trong hệ cô lập ($\\sum \\vec{F}_{\\text{ngoại}} = \\vec{0}$), tổng động lượng $\\sum m_i \\vec{v}_i$ được bảo toàn tuyệt đối.`
+      }
+    ]
+  },
+
+  // 7. AI & Học máy — Book (50V, Hạng S)
+  {
+    id: '00000000-0000-4000-8000-000000000107',
+    title: 'Nhập môn Học máy & Mạng Nơ-ron Sâu (Machine Learning)',
+    author: 'TS. Nguyễn Hải Đăng (Viện AI)',
     aiScore: 96,
     price: 50,
     type: 'book',
-    category: 'math',
-    date: '18/10/2026',
-    summary: 'Không gian vector, cơ sở, số chiều, ánh xạ tuyến tính, trị riêng vector riêng và ma trận hiệp phương sai.',
-    previewText: 'CHƯƠNG 1: KHÔNG GIAN VECTOR RN\nĐộc lập tuyến tính, hệ sinh và định lý số chiều Rank-Nullity.',
-    pages: [
-      { title: 'Chương 1: Vector & Ma trận', text: 'Các phép toán cơ bản và ý nghĩa hình học của phép biến đổi tuyến tính.' },
-      { title: 'Chương 2: Hệ phương trình tuyến tính', text: 'Phương pháp khử Gauss-Jordan và không gian nghiệm.' },
-      { title: 'Chương 3: Trị riêng & Vector riêng', text: 'Đa thức đặc trưng, chéo hóa ma trận và ứng dụng PageRank.' },
-      { title: 'Chương 4: Tích vô hướng & Trực giao', text: 'Quá trình Gram-Schmidt và phép chiếu trực giao trong hồi quy.' },
-      { title: 'Chương 5: Dạng toàn phương', text: 'Ma trận đối xứng, dạng toàn phương xác định dương và cực trị elip.' }
-    ]
-  },
-
-  // 20. CS - Paper
-  {
-    id: 'mkt-20',
-    title: 'Cheat Sheet 50 Thuật Toán Phỏng Vấn LeetCode Hay Gặp',
-    author: 'Coder Pro ViTudy',
-    aiScore: 95,
-    price: 20,
-    type: 'paper',
-    category: 'cs',
-    date: '17/10/2026',
-    summary: 'Hai con trỏ Two Pointers, Cửa sổ trượt Sliding Window, Tìm kiếm nhị phân và Duyệt cây đệ quy.',
-    previewText: 'MẪU SLIDING WINDOW:\nwhile right < len(arr): window.add(arr[right]); while invalid: window.remove(arr[left]); left += 1.',
-    pages: [
-      { title: 'Top 50 LeetCode Patterns', text: 'Mẫu mã hóa (code template) Python/C++ giải quyết nhanh 80% câu hỏi phỏng vấn FAANG.' }
-    ]
-  },
-
-  // 21. AI/ML - Exam
-  {
-    id: 'mkt-21',
-    title: 'Đề Thi Trắc Nghiệm Thị Giác Máy Tính & Nhận Diện Ảnh',
-    author: 'TS. Lê Quốc Trung',
-    aiScore: 94,
-    price: 25,
-    type: 'exam',
     category: 'ai_ml',
-    date: '16/10/2026',
-    summary: 'Trích xuất đặc trưng SIFT/HOG, mạng CNN, Transfer Learning và độ đo mAP trong Object Detection.',
-    previewText: 'Kiểm tra lý thuyết thị giác máy tính và ứng dụng xử lý ảnh thực tế.',
-    examQuestions: [
+    subjectLabel: 'AI & Học máy',
+    date: '09/12/2026',
+    summary: 'Giáo trình toàn diện về Học có giám sát, Bias-Variance Tradeoff, Regularization L1/L2, Gradient Descent, CNN và kiến trúc Transformer.',
+    previewText: 'Chương 1: Hồi quy tuyến tính & Logistic. Chương 2: Bias-Variance Tradeoff & Overfitting. Chương 3: Mạng Nơ-ron & Transformer Self-Attention.',
+    pageCount: 5,
+    downloadsCount: 312,
+    isAuthorVerified: true,
+    pages: [
       {
-        id: 'qcv1',
-        question: 'Độ đo IoU (Intersection over Union) trong bài toán phát hiện vật thể đo lường điều gì?',
-        options: ['Tỷ lệ phần trăm diện tích giao nhau trên diện tích hợp của hai hộp bao', 'Số lượng nhãn đoán đúng', 'Tốc độ xử lý FPS của mô hình', 'Độ phân giải của ảnh đầu vào'],
-        correctAnswer: 0,
-        explanation: 'IoU = Diện tích giao / Diện tích hợp giữa bounding box dự đoán và ground truth.'
+        title: 'Chương 1: Học có giám sát — Linear & Logistic Regression',
+        text: `## 1.1 Hồi quy tuyến tính (Linear Regression)
+Dự đoán giá trị liên tục $\\hat{y} = w^T x + b$ bằng cách tối thiểu hóa hàm mất mát MSE:
+$$\\mathcal{L}(w, b) = \\frac{1}{N} \\sum_{i=1}^N (\\hat{y}_i - y_i)^2$$
+Nghiệm giải tích (Normal Equation): $w^* = (X^T X)^{-1} X^T y$.
+
+## 1.2 Hồi quy Logistic (Phân loại nhị phân)
+Áp dụng hàm Sigmoid $\\sigma(z) = \\frac{1}{1 + e^{-z}}$ để biến đổi đầu ra thành xác suất $P(y=1 \\mid x) \\in (0, 1)$, tối ưu hóa bằng hàm mất mát Binary Cross-Entropy:
+$$\\mathcal{L}_{\\text{BCE}} = -\\frac{1}{N} \\sum_{i=1}^N \\left[y_i \\log(\\hat{y}_i) + (1-y_i)\\log(1-\\hat{y}_i)\\right]$$`
+      },
+      {
+        title: 'Chương 2: Đánh đổi Bias-Variance & Chống Overfitting',
+        text: `## 2.1 Phân tích Sai số Tổng quát
+Sai số kỳ vọng của mô hình được phân tách thành ba thành phần:
+$$\\text{Error} = \\text{Bias}^2 + \\text{Variance} + \\text{Irreducible Noise}$$
+• **Underfitting (High Bias):** Mô hình quá đơn giản, học không hết quy luật trên tập train lẫn test.
+• **Overfitting (High Variance):** Mô hình học thuộc nhiễu của tập train, sai số tập train rất thấp nhưng tập test cao.
+
+## 2.2 Kỹ thuật Regularization
+• **Ridge (L2):** Cộng $\\lambda \\|w\\|_2^2$ làm trọng số nhỏ đều.
+• **Lasso (L1):** Cộng $\\lambda \\|w\\|_1$ giúp triệt tiêu trọng số thừa về 0 (chọn đặc trưng tự động).
+• **Dropout & Early Stopping:** Tắt ngẫu nhiên nơ-ron khi huấn luyện mạng sâu.`
+      },
+      {
+        title: 'Chương 3: Cây Quyết định, Random Forest & Gradient Boosting',
+        text: `## 3.1 Tiêu chí phân nhánh Cây Quyết định
+Chọn thuộc tính phân nhánh giúp giảm tối đa độ hỗn loạn (Impurity):
+• **Gini Impurity:** $G = 1 - \\sum_{k=1}^C p_k^2$
+• **Entropy:** $H = -\\sum_{k=1}^C p_k \\log_2(p_k)$, tối đa hóa Information Gain.
+
+## 3.2 Học kết hợp (Ensemble Learning)
+• **Bagging (Random Forest):** Huấn luyện song song nhiều cây độc lập trên các tập mẫu bootstrap, giảm mạnh Variance.
+• **Boosting (XGBoost, LightGBM):** Huấn luyện tuần tự các cây mới để sửa phần sai số còn dư (residual) của các cây trước, đạt độ chính xác hàng đầu trên dữ liệu bảng.`
+      },
+      {
+        title: 'Chương 4: Mạng Tích chập (CNN) cho Thị giác Máy tính',
+        text: `## 4.1 Cơ chế Tích chập & Chia sẻ Trọng số
+Thay vì kết nối dày đặc toàn bộ pixel, CNN dùng các bộ lọc (Kernel) trượt qua ảnh để trích xuất đặc trưng không gian bất biến tịnh tiến:
+• Các tầng đầu học cạnh, góc, kết cấu đơn giản.
+• Các tầng sâu tổng hợp thành bộ phận vật thể và ngữ nghĩa tổng thể.
+• **Pooling (Max/Average Pooling):** Giảm kích thước không gian, tăng vùng tiếp nhận (Receptive Field) và giảm tham số.
+• **Residual Connection (ResNet):** Kết nối tắt $y = F(x) + x$ giải quyết triệt để vấn đề triệt tiêu đạo hàm (Vanishing Gradient) ở mạng hàng trăm tầng.`
+      },
+      {
+        title: 'Chương 5: Kiến trúc Transformer & Self-Attention',
+        text: `## 5.1 Scaled Dot-Product Attention
+Cơ chế cốt lõi thay thế hoàn toàn RNN/LSTM nhờ khả năng xử lý song song toàn bộ chuỗi văn bản:
+$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right) V$$
+Trong đó $Q$ (Query), $K$ (Key), $V$ (Value) được chiếu tuyến tính từ embedding đầu vào, chia cho $\\sqrt{d_k}$ để ổn định gradient trước khi qua softmax.
+
+**Multi-Head Attention** chạy song song nhiều đầu chú ý để cùng lúc nắm bắt quan hệ cú pháp, ngữ nghĩa và tham chiếu xa trong câu, kết hợp **Positional Encoding** để bảo toàn thứ tự từ.`
       }
     ]
   },
 
-  // 22. Software - Book
+  // 8. Kỹ thuật phần mềm — Book (30V, Hạng A)
   {
-    id: 'mkt-22',
-    title: 'Kiến Trúc Microservices & Hệ Thống Phân Tán Thực Chiến',
-    author: 'Kỹ Sư Trưởng Nguyễn Hữu Nam',
-    aiScore: 93,
-    price: 45,
-    type: 'book',
-    category: 'software',
-    date: '15/10/2026',
-    summary: 'Thiết kế API Gateway, Service Mesh, Kafka Event Streaming, Saga Pattern và chống chịu lỗi Circuit Breaker.',
-    previewText: 'CHƯƠNG 1: TỪ MONOLITH ĐẾN MICROSERVICES\nĐánh giá đánh đổi giữa tính độc lập triển khai và độ phức tạp dữ liệu.',
-    pages: [
-      { title: 'Chương 1: Phân rã dịch vụ', text: 'Chiến lược Domain-Driven Design (DDD) và ranh giới Bounded Context.' },
-      { title: 'Chương 2: Giao tiếp bất đồng bộ', text: 'Event-driven architecture với Apache Kafka và RabbitMQ.' },
-      { title: 'Chương 3: Quản lý giao dịch Saga', text: 'Xử lý giao dịch phân tán bằng Choreography và Orchestration.' },
-      { title: 'Chương 4: Chống chịu lỗi Resiliency', text: 'Cơ chế Retry, Timeout, Bulkhead và Circuit Breaker Resilience4j.' },
-      { title: 'Chương 5: Giám sát Observability', text: 'Theo dõi phân tán Distributed Tracing OpenTelemetry, Prometheus và Grafana.' }
-    ]
-  },
-
-  // 23. Math - Paper
-  {
-    id: 'mkt-23',
-    title: 'Tóm Tắt Phương Trình Vi Phân & Ứng Dụng Vật Lý',
-    author: 'ThS. Hoàng Văn Cường',
-    aiScore: 85,
-    price: 10,
-    type: 'paper',
-    category: 'math',
-    date: '14/10/2026',
-    summary: 'Phương trình vi phân cấp 1 tách biến, tuyến tính bậc nhất Bernoulli và vi phân cấp 2 hệ số hằng.',
-    previewText: 'CÁCH GIẢI Y" + pY\' + qY = 0:\nXét phương trình đặc trưng k^2 + pk + q = 0. Nghiệm thực phân biệt, nghiệm kép hoặc nghiệm phức.',
-    pages: [
-      { title: 'Phương trình Vi phân Cốt lõi', text: 'Tóm tắt các dạng phương trình vi phân thường gặp trong kỹ thuật và vật lý.' }
-    ]
-  },
-
-  // 24. CS - Book
-  {
-    id: 'mkt-24',
-    title: 'Nhập Môn An Toàn Thông Tin & Mật Mã Học Ứng Dụng',
-    author: 'Chuyên Gia CyberSecurity ViTudy',
-    aiScore: 91,
-    price: 40,
-    type: 'book',
-    category: 'cs',
-    date: '13/10/2026',
-    summary: 'Mã hóa cổ điển, AES, RSA, Hàm băm SHA-256, chữ ký điện tử, tấn công XSS, SQLi và phòng thủ Web App.',
-    previewText: 'CHƯƠNG 1: NGUYÊN LÝ BẢO MẬT CIA\nTính bí mật Confidentiality, toàn vẹn Integrity và sẵn sàng Availability.',
-    pages: [
-      { title: 'Chương 1: Tam giác bảo mật CIA', text: 'Các trụ cột cốt lõi và mô hình đe dọa an toàn thông tin.' },
-      { title: 'Chương 2: Mật mã học đối xứng', text: 'Cơ chế hoạt động của AES, DES và các chế độ CBC, GCM.' },
-      { title: 'Chương 3: Mật mã khóa công khai', text: 'Toán học số học mô-đun đằng sau thuật toán RSA và đường cong Elliptic.' },
-      { title: 'Chương 4: Lỗ hổng Web OWASP Top 10', text: 'Nhận diện và phòng chống SQL Injection, XSS, CSRF và SSRF.' },
-      { title: 'Chương 5: Xác thực & Phân quyền', text: 'Kiến trúc bảo mật OAuth 2.0, OpenID Connect và phân quyền RBAC.' }
-    ]
-  },
-
-  // 25. Data - Paper
-  {
-    id: 'mkt-25',
-    title: 'Sổ Tay Trực Quan Hóa Dữ Liệu Với Seaborn & Plotly',
-    author: 'Vũ Thảo Vy',
-    aiScore: 88,
-    price: 10,
-    type: 'paper',
-    category: 'data',
-    date: '12/10/2026',
-    summary: 'Bản đồ nhiệt Heatmap, biểu đồ phân tán Scatter, Boxplot phát hiện ngoại lai và đồ thị tương tác 3D.',
-    previewText: 'HƯỚNG DẪN CHỌN ĐỒ THỊ:\n- So sánh phân phối: Histogram, KDE, Boxplot.\n- Mối quan hệ tương quan: Scatter plot, Heatmap.',
-    pages: [
-      { title: 'Data Visualization Cheat Sheet', text: 'Cẩm nang chọn đúng biểu đồ truyền tải câu chuyện dữ liệu thuyết phục.' }
-    ]
-  },
-
-  // 26. AI/ML - Book
-  {
-    id: 'mkt-26',
-    title: 'Học Tăng Cường (Reinforcement Learning) Cơ Bản & Nâng Cao',
-    author: 'TS. Đặng Quốc Toàn',
-    aiScore: 97,
-    price: 50,
-    type: 'book',
-    category: 'ai_ml',
-    date: '11/10/2026',
-    summary: 'Q-Learning, Policy Gradient, Deep Q-Networks (DQN), PPO và ứng dụng huấn luyện AI chơi game.',
-    previewText: 'CHƯƠNG 1: MARKOV DECISION PROCESS (MDP)\nTrạng thái S, Hành động A, Phần thưởng R và hệ số chiết khấu Gamma.',
-    pages: [
-      { title: 'Chương 1: Khung bài toán MDP', text: 'Mô hình hóa quá trình ra quyết định tuần tự trong môi trường không chắc chắn.' },
-      { title: 'Chương 2: Phương trình Bellman', text: 'Phương trình tối ưu Bellman cho hàm giá trị V(s) và Q(s, a).' },
-      { title: 'Chương 3: Q-Learning & SARSA', text: 'Thuật toán học không mô hình Model-free và chiến lược khám phá Epsilon-Greedy.' },
-      { title: 'Chương 4: Deep Q-Networks (DQN)', text: 'Kết hợp mạng nơ-ron sâu với bộ nhớ Experience Replay.' },
-      { title: 'Chương 5: Policy Gradient & PPO', text: 'Tối ưu hóa trực tiếp hàm chính sách trong không gian hành động liên tục.' }
-    ]
-  },
-
-  // 27. Software - Exam
-  {
-    id: 'mkt-27',
-    title: 'Đề Thi Trắc Nghiệm Clean Code & Tối Ưu Hóa Mã Nguồn',
-    author: 'Senior Architect ViTudy',
+    id: '00000000-0000-4000-8000-000000000108',
+    title: 'Kiến trúc Phần mềm, Design Patterns & Nguyên lý SOLID',
+    author: 'KS. Trần Nhật Minh',
     aiScore: 92,
-    price: 20,
-    type: 'exam',
-    category: 'software',
-    date: '10/10/2026',
-    summary: 'Đặt tên biến, hàm ngắn gọn, xử lý ngoại lệ an toàn, kiểm thử đơn vị Unit Test và refactoring mã bốc mùi.',
-    previewText: 'Bộ đề thi kiểm tra tư duy viết mã sạch và kỹ năng phát hiện code smell.',
-    examQuestions: [
-      {
-        id: 'qcc1',
-        question: 'Theo nguyên tắc Clean Code của Robert C. Martin, một hàm lý tưởng nên có độ dài và số lượng tham số như thế nào?',
-        options: ['Càng dài càng chi tiết, không giới hạn tham số', 'Hàm chỉ làm một việc duy nhất và có tối đa 2-3 tham số', 'Hàm nên gom nhiều tính năng để tái sử dụng', 'Mọi hàm đều phải có chú thích dài'],
-        correctAnswer: 1,
-        explanation: 'Clean Code: Hàm chỉ nên làm duy nhất một việc (Do one thing) và giữ tham số tối giản.'
-      }
-    ]
-  },
-
-  // 28. CS - Exam
-  {
-    id: 'mkt-28',
-    title: 'Đề Thi Trắc Nghiệm Cơ Sở Dữ Liệu SQL & NoSQL',
-    author: 'Bộ Môn Hệ Thống Thông Tin',
-    aiScore: 89,
-    price: 20,
-    type: 'exam',
-    category: 'cs',
-    date: '09/10/2026',
-    summary: 'Các phép Join, subquery, transaction ACID, định lý CAP và so sánh MongoDB với PostgreSQL.',
-    previewText: 'Bộ đề thi tổng hợp kiểm tra kiến thức truy vấn và thiết kế lưu trữ hiện đại.',
-    examQuestions: [
-      {
-        id: 'qsql1',
-        question: 'Trong định lý CAP cho các hệ thống phân tán, ba yếu tố C, A, P đại diện cho những gì?',
-        options: ['Consistency, Availability, Partition Tolerance', 'Concurrency, Accuracy, Persistence', 'Cost, Agility, Performance', 'Control, Authentication, Privacy'],
-        correctAnswer: 0,
-        explanation: 'CAP Theorem: Tính nhất quán (Consistency), Tính sẵn sàng (Availability), Tính chịu lỗi phân vùng (Partition Tolerance).'
-      }
-    ]
-  },
-
-  // 29. Math - Exam
-  {
-    id: 'mkt-29',
-    title: 'Đề Thi Thử Toán Rời Rạc & Lý Thuyết Đồ Thị',
-    author: 'TS. Bùi Minh Quân',
-    aiScore: 90,
-    price: 20,
-    type: 'exam',
-    category: 'math',
-    date: '08/10/2026',
-    summary: 'Tập hợp, quan hệ tương đương, thứ tự bán phần, đồ thị Euler, Hamilton, cây khung Kruskal và định lý Euler.',
-    previewText: '10 câu hỏi trắc nghiệm rèn luyện tư duy logic và thuật toán rời rạc căn bản.',
-    examQuestions: [
-      {
-        id: 'qdis1',
-        question: 'Một đồ thị liên thông vô hướng có chu trình Euler khi và chỉ khi nào?',
-        options: ['Mọi đỉnh đều có bậc chẵn', 'Chỉ có đúng 2 đỉnh bậc lẻ', 'Số đỉnh bằng số cạnh', 'Đồ thị là cây nhị phân'],
-        correctAnswer: 0,
-        explanation: 'Định lý Euler: Đồ thị liên thông có chu trình Euler khi mọi đỉnh đều có bậc chẵn.'
-      }
-    ]
-  },
-
-  // 30. Software - Book
-  {
-    id: 'mkt-30',
-    title: 'Kỹ Thuật CI/CD & Tự Động Hóa Triển Khai với Docker, K8s',
-    author: 'DevOps Lead Đoàn Văn Phong',
-    aiScore: 95,
-    price: 45,
-    type: 'book',
-    category: 'software',
-    date: '07/10/2026',
-    summary: 'Đóng gói Container Docker, viết pipeline GitHub Actions, điều phối Kubernetes Cluster và Helm chart.',
-    previewText: 'CHƯƠNG 1: NỀN TẢNG CONTAINER DOCKER\nSo sánh máy ảo Hypervisor với Container cgroups và namespaces.',
-    pages: [
-      { title: 'Chương 1: Containerization', text: 'Cơ chế cô lập tiến trình bằng Linux cgroups và namespaces.' },
-      { title: 'Chương 2: Dockerfile tối ưu', text: 'Kỹ thuật Multi-stage build giảm kích thước image từ 1GB xuống 50MB.' },
-      { title: 'Chương 3: CI/CD GitHub Actions', text: 'Tự động chạy unit test, linter và build container mỗi commit.' },
-      { title: 'Chương 4: Kiến trúc Kubernetes', text: 'Các thành phần Control Plane, Pod, Service, Ingress và ConfigMap.' },
-      { title: 'Chương 5: Triển khai không gián đoạn', text: 'Chiến lược Rolling Update, Blue-Green và Canary Deployment.' }
-    ]
-  },
-
-  // 31. Data - Book
-  {
-    id: 'mkt-31',
-    title: 'Khai Phá Dữ Liệu & Thuật Toán Phân Cụm K-Means, DBSCAN',
-    author: 'ThS. Nguyễn Quỳnh Chi',
-    aiScore: 88,
     price: 30,
     type: 'book',
-    category: 'data',
-    date: '06/10/2026',
-    summary: 'Phân tích cụm không giám sát, tìm tập mục tiêu phổ biến Apriori và phát hiện bất thường Anomaly Detection.',
-    previewText: 'CHƯƠNG 1: THUẬT TOÁN K-MEANS\nCách khởi tạo tâm cụm K-Means++ và tối ưu hàm khoảng cách Euclidean.',
-    pages: [
-      { title: 'Chương 1: Phân cụm K-Means', text: 'Thuật toán lặp gán điểm và cập nhật tâm cụm đến khi hội tụ.' },
-      { title: 'Chương 2: Đánh giá chất lượng cụm', text: 'Chỉ số Silhouette score và phương pháp cùi chỏ Elbow method.' },
-      { title: 'Chương 3: Phân cụm mật độ DBSCAN', text: 'Khả năng tìm cụm hình dạng bất kỳ và loại bỏ điểm nhiễu Outlier.' },
-      { title: 'Chương 4: Luật kết hợp Apriori', text: 'Độ hỗ trợ Support, độ tin cậy Confidence và độ nâng Lift.' }
-    ]
-  },
-
-  // 32. CS - Paper
-  {
-    id: 'mkt-32',
-    title: 'Tóm Tắt Mô Hình Bộ Nhớ C++ & Quản Lý Con Trỏ Thông Minh',
-    author: 'Lâm Tuấn Hưng',
-    aiScore: 91,
-    price: 15,
-    type: 'paper',
-    category: 'cs',
-    date: '05/10/2026',
-    summary: 'Stack vs Heap, con trỏ thô, std::unique_ptr, std::shared_ptr, RAII và phòng tránh rò rỉ bộ nhớ Memory Leak.',
-    previewText: 'NGUYÊN LÝ RAII: Tài nguyên được cấp phát trong hàm dựng Constructor và giải phóng trong hàm hủy Destructor.',
-    pages: [
-      { title: 'Modern C++ Memory Management', text: 'Cẩm nang quản lý con trỏ an toàn, move semantics và rvalue reference.' }
-    ]
-  },
-
-  // 33. AI/ML - Paper
-  {
-    id: 'mkt-33',
-    title: 'Mẹo Prompt Engineering Chuyên Sâu Cho Nhà Phát Triển',
-    author: 'AI Solutions Architect',
-    aiScore: 96,
-    price: 20,
-    type: 'paper',
-    category: 'ai_ml',
-    date: '04/10/2026',
-    summary: 'Chain-of-Thought (CoT), Few-Shot, ReAct Framework, Structured JSON Output và kỹ thuật giảm ảo giác Hallucination.',
-    previewText: 'MẪU PROMPT REACT: Suy nghĩ (Thought) -> Hành động (Action) -> Quan sát (Observation) -> Kết luận.',
-    pages: [
-      { title: 'Prompt Engineering Playbook', text: 'Bộ khung câu lệnh tối ưu cho các tác vụ suy luận phức tạp và gọi hàm Function Calling.' }
-    ]
-  },
-
-  // 34. Math - Book
-  {
-    id: 'mkt-34',
-    title: 'Giải Tích Hàm & Không Gian Hilbert Dành Cho Kỹ Sư',
-    author: 'GS. Tạ Quang Bửu',
-    aiScore: 94,
-    price: 45,
-    type: 'book',
-    category: 'math',
-    date: '03/10/2026',
-    summary: 'Không gian Banach, không gian Hilbert, toán tử tuyến tính liên tục, chuỗi Fourier và biến đổi Laplace.',
-    previewText: 'CHƯƠNG 1: KHÔNG GIAN ĐỊNH CHUẨN\nKhái niệm chuẩn, khoảng cách và sự hội tụ trong không gian vô hạn chiều.',
-    pages: [
-      { title: 'Chương 1: Không gian định chuẩn', text: 'Định nghĩa chuẩn vector và không gian đầy đủ Banach.' },
-      { title: 'Chương 2: Không gian Hilbert', text: 'Tích vô hướng vô hạn chiều và hệ trực chuẩn hoàn toàn.' },
-      { title: 'Chương 3: Chuỗi Fourier', text: 'Biểu diễn tín hiệu tuần hoàn dưới dạng tổng sóng hài điều hòa.' },
-      { title: 'Chương 4: Biến đổi Laplace', text: 'Giải phương trình vi phân và hàm truyền trong lý thuyết điều khiển.' }
-    ]
-  },
-
-  // 35. Software - Paper
-  {
-    id: 'mkt-35',
-    title: 'Tóm Tắt Chuẩn Thiết Kế RESTful API & GraphQL',
-    author: 'Hoàng Minh Nhật',
-    aiScore: 89,
-    price: 10,
-    type: 'paper',
     category: 'software',
-    date: '02/10/2026',
-    summary: 'Các mã trạng thái HTTP (200, 201, 400, 401, 403, 404, 500), định dạng URL chuẩn và so sánh Over-fetching GraphQL.',
-    previewText: 'MÃ HTTP THÔNG DỤNG:\n- 200 OK, 201 Created\n- 400 Bad Request, 401 Unauthorized, 403 Forbidden\n- 500 Internal Error',
+    subjectLabel: 'Kỹ thuật phần mềm',
+    date: '06/12/2026',
+    summary: '5 nguyên lý SOLID, các mẫu thiết kế kinh điển (Singleton, Factory, Strategy, Observer, Adapter) và kiến trúc Clean Architecture trong dự án thực tế.',
+    previewText: 'Chương 1: 5 Nguyên lý SOLID. Chương 2: Nhóm Creational & Structural Patterns. Chương 3: Behavioral Patterns & Clean Architecture.',
+    pageCount: 4,
+    downloadsCount: 175,
+    isAuthorVerified: true,
     pages: [
-      { title: 'API Design Best Practices', text: 'Nguyên tắc thiết kế API bảo mật, hỗ trợ phân trang và định phiên bản API.' }
-    ]
-  },
-
-  // 36. Data - Exam
-  {
-    id: 'mkt-36',
-    title: 'Đề Thi Trắc Nghiệm SQL Truy Vấn Dữ Liệu Nâng Cao',
-    author: 'Database Administrator Team',
-    aiScore: 93,
-    price: 25,
-    type: 'exam',
-    category: 'data',
-    date: '01/10/2026',
-    summary: 'Hàm cửa sổ Window Functions (ROW_NUMBER, RANK, DENSE_RANK), CTE đệ quy và giải bài toán kinh doanh.',
-    previewText: 'Bài tập trắc nghiệm phân tích dữ liệu chuyên nghiệp bằng các câu lệnh SQL nâng cao.',
-    examQuestions: [
       {
-        id: 'qw1',
-        question: 'Sự khác biệt chính giữa RANK() và DENSE_RANK() khi có hai giá trị bằng nhau là gì?',
-        options: ['DENSE_RANK() nhảy cóc thứ hạng, RANK() không nhảy', 'RANK() nhảy cóc thứ hạng kế tiếp, còn DENSE_RANK() duy trì thứ hạng liên tục', 'Cả hai đều giống hệt nhau', 'DENSE_RANK() chỉ chạy được trên số âm'],
-        correctAnswer: 1,
-        explanation: 'RANK() tạo khoảng nhảy thứ hạng (ví dụ 1, 2, 2, 4), còn DENSE_RANK() thì không nhảy (1, 2, 2, 3).'
+        title: 'Chương 1: 5 Nguyên lý Thiết kế SOLID',
+        text: `## 1.1 Nền tảng Mã nguồn Dễ bảo trì
+• **S — Single Responsibility Principle:** Một lớp/module chỉ nên có duy nhất một lý do để thay đổi.
+• **O — Open/Closed Principle:** Mở cho việc mở rộng (qua kế thừa/interface), đóng với việc sửa đổi code cũ đang chạy ổn định.
+• **L — Liskov Substitution Principle:** Đối tượng lớp con phải thay thế được lớp cha mà không làm sai lệch tính đúng đắn của chương trình.
+• **I — Interface Segregation Principle:** Tách các interface lớn thành nhiều interface nhỏ chuyên biệt theo nhu cầu của từng client.
+• **D — Dependency Inversion Principle:** Module cấp cao không phụ thuộc trực tiếp vào module cấp thấp; cả hai đều phụ thuộc vào abstraction.`
+      },
+      {
+        title: 'Chương 2: Creational & Structural Patterns',
+        text: `## 2.1 Khởi tạo đối tượng (Creational)
+• **Factory Method / Abstract Factory:** Tách rời logic khởi tạo đối tượng khỏi code sử dụng, dễ dàng hoán đổi nhà cung cấp (ví dụ: chuyển đổi AI Provider OpenAI/Gemini).
+• **Builder:** Dựng đối tượng phức tạp có nhiều tham số tùy chọn theo từng bước rõ ràng.
+
+## 2.2 Cấu trúc (Structural)
+• **Adapter:** Chuyển đổi giao diện của một thư viện cũ/bên thứ 3 sang giao diện mà hệ thống hiện tại mong muốn.
+• **Decorator:** Gắn thêm hành vi mới (như logging, caching, auth) bọc quanh đối tượng mà không sửa lớp gốc.`
+      },
+      {
+        title: 'Chương 3: Behavioral Patterns & Giao tiếp Sự kiện',
+        text: `## 3.1 Hành vi (Behavioral)
+• **Strategy:** Đóng gói một họ thuật toán (ví dụ: chiến lược tính giá hoặc chiến lược phân trang) để có thể hoán đổi linh hoạt lúc chạy.
+• **Observer / Pub-Sub:** Một chủ thể phát thông báo tự động tới nhiều đối tượng đăng ký theo dõi khi trạng thái thay đổi.
+• **Command:** Đóng gói yêu cầu thành đối tượng độc lập để hỗ trợ hàng đợi, ghi log và cơ chế Hoàn tác / Làm lại (Undo/Redo).`
+      },
+      {
+        title: 'Chương 4: Clean Architecture & Kiểm thử',
+        text: `## 4.1 Quy tắc Phụ thuộc Hướng tâm
+Chia hệ thống thành 4 lớp đồng tâm: **Entities** (lõi nghiệp vụ) $\\leftarrow$ **Use Cases** $\\leftarrow$ **Interface Adapters** $\\leftarrow$ **Frameworks & DB**.
+Mọi phụ thuộc chỉ được phép trỏ vào trong; phần lõi nghiệp vụ không bao giờ import trực tiếp thư viện UI hay SQL driver. Nhờ đó ta có thể viết Unit Test nhanh trong vài mili-giây bằng mock adapter mà không cần khởi động DB thật.`
       }
     ]
   },
 
-  // 37. CS - Book
+  // 9. Kỹ thuật phần mềm — Book (30V, Hạng A)
   {
-    id: 'mkt-37',
-    title: 'Lập Trình Hướng Đối Tượng & Mẫu Thiết Kế với C++',
-    author: 'Đinh Công Tráng',
+    id: '00000000-0000-4000-8000-000000000109',
+    title: 'Phát triển Web Hiện đại với React, TypeScript & Next.js',
+    author: 'Lê Vũ Nam (Senior Frontend)',
+    aiScore: 91,
+    price: 30,
+    type: 'book',
+    category: 'software',
+    subjectLabel: 'Kỹ thuật phần mềm',
+    date: '07/12/2026',
+    summary: 'Kiến trúc Component, Hooks, tối ưu render với memo/useCallback, định tuyến App Router và chiến lược tối ưu Core Web Vitals.',
+    previewText: 'Chương 1: Mô hình Component & Hooks. Chương 2: Tối ưu hiệu năng Render. Chương 3: Next.js App Router, Static Export & Bảo mật CSP.',
+    pageCount: 4,
+    downloadsCount: 204,
+    isAuthorVerified: true,
+    pages: [
+      {
+        title: 'Chương 1: Tư duy Component & Quản lý State',
+        text: `## 1.1 Luồng dữ liệu một chiều & Hooks
+React tổ chức giao diện thành cây các hàm thuần túy ánh xạ từ trạng thái sang DOM ảo ($UI = f(state)$).
+• **useState / useReducer:** Quản lý trạng thái cục bộ; ưu tiên \`useReducer\` khi nhiều chuyển đổi trạng thái phụ thuộc lẫn nhau.
+• **useEffect:** Chỉ dùng để đồng bộ với hệ thống bên ngoài (DOM event, WebSocket, timer), luôn khai báo đầy đủ cleanup function để tránh rò rỉ bộ nhớ.
+• **Custom Hooks:** Trích xuất logic dùng chung (như kéo thả, debounce, xác thực) giúp component UI sạch sẽ, dễ kiểm thử.`
+      },
+      {
+        title: 'Chương 2: Tối ưu Hiệu năng 60 FPS',
+        text: `## 2.1 Tránh Re-render Thừa & Bảo toàn Độ nét
+• Bọc các phần tử nặng (như sách, thẻ bài trên canvas lớn) bằng \`React.memo\` kèm props ổn định (\`useCallback\`, \`useMemo\`).
+• **rAF Coalescing:** Khi xử lý sự kiện tần suất cao (cuộn chuột zoom, kéo pan), gom nhiều sự kiện vào 1 lần cập nhật mỗi khung hình (16.6ms) qua \`requestAnimationFrame\`.
+• **Viewport Culling:** Chỉ mount hoặc render các phần tử nằm trong vùng nhìn thấy của màn hình cộng thêm khoảng đệm an toàn.`
+      },
+      {
+        title: 'Chương 3: Next.js App Router & Static Export',
+        text: `## 3.1 Server vs Client Components
+Next.js App Router mặc định render component trên server giúp giảm kích thước JS gửi xuống trình duyệt. Các component có tương tác sự kiện hoặc truy cập \`window\`/\`localStorage\` phải khai báo chỉ thị \`'use client'\`.
+Với mô hình \`output: 'export'\`, toàn bộ các tuyến trang được biên dịch trước thành HTML/CSS/JS tĩnh để triển khai miễn phí trên CDN hoặc GitHub Pages với độ trễ cực thấp.`
+      },
+      {
+        title: 'Chương 4: TypeScript Chặt chẽ & Bảo mật Frontend',
+        text: `## 4.1 Type Safety & Content Security Policy (CSP)
+• Dùng Discriminated Unions (ví dụ \`type ItemType = 'book' | 'paper' | 'sticky_note'\`) để trình biên dịch kiểm tra vét cạn mọi trường hợp trong \`switch/if\`.
+• Thiết lập chính sách **CSP** giới hạn rõ nguồn tải script, ảnh và API được phép kết nối, kết hợp xác thực OAuth2 PKCE và lưu trữ an toàn để phòng chống XSS.`
+      }
+    ]
+  },
+
+  // 10. Khoa học máy tính — Book (30V, Hạng A)
+  {
+    id: '00000000-0000-4000-8000-000000000110',
+    title: 'Hệ điều hành & Mạng máy tính — Tiến trình, Bộ nhớ & TCP/IP',
+    author: 'TS. Hoàng Gia Khánh',
     aiScore: 90,
-    price: 40,
+    price: 30,
     type: 'book',
     category: 'cs',
-    date: '30/09/2026',
-    summary: 'Đa hình tĩnh qua Template, đa hình động qua vtable, nạp chồng toán tử và tối ưu hóa zero-cost abstraction.',
-    previewText: 'CHƯƠNG 1: BẢNG ẢO VTABLE VÀ CON TRỎ VPTR\nCách trình biên dịch C++ hiện thực hóa hàm ảo virtual function.',
+    subjectLabel: 'Khoa học máy tính',
+    date: '05/12/2026',
+    summary: 'Cơ chế lập lịch CPU, Deadlock, phân trang bộ nhớ ảo, mô hình OSI 7 tầng, bắt tay 3 bước TCP, định tuyến IP và giao thức HTTP/HTTPS.',
+    previewText: 'Chương 1: Tiến trình, Luồng & Lập lịch CPU. Chương 2: Bộ nhớ ảo & Deadlock. Chương 3: Mô hình TCP/IP, DNS & Bảo mật TLS.',
+    pageCount: 4,
+    downloadsCount: 153,
+    isAuthorVerified: true,
     pages: [
-      { title: 'Chương 1: Đa hình ảo trong C++', text: 'Chi tiết cơ chế bảng vtable và con trỏ vptr ở mức nhị phân.' },
-      { title: 'Chương 2: Lập trình Template', text: 'Generic Programming và kỹ thuật tính toán tại thời điểm biên dịch SFINAE.' },
-      { title: 'Chương 3: Nạp chồng toán tử', text: 'Tự định nghĩa toán tử số học, so sánh và toán tử gán sao chép.' },
-      { title: 'Chương 4: Quản lý ngoại lệ', text: 'Cơ chế Stack Unwinding và đảm bảo an toàn ngoại lệ Exception Safety.' }
+      {
+        title: 'Chương 1: Tiến trình (Process) & Luồng (Thread)',
+        text: `## 1.1 Sự khác biệt cốt lõi
+• **Process:** Chương trình đang thực thi có không gian địa chỉ bộ nhớ độc lập. Chuyển ngữ cảnh giữa các process tốn nhiều chi phí.
+• **Thread:** Đơn vị thực thi nhỏ nhất nằm trong process, chia sẻ chung Heap và tài nguyên của process nhưng có Stack và thanh ghi riêng.
+
+## 1.2 Thuật toán lập lịch CPU
+• **FCFS & SJF:** SJF cho thời gian chờ trung bình tối ưu nhưng có thể gây đói tài nguyên (Starvation) cho tác vụ dài.
+• **Round Robin:** Chia lát thời gian (Time Quantum) đều nhau, đảm bảo tính phản hồi cho hệ thống tương tác.`
+      },
+      {
+        title: 'Chương 2: Đồng bộ, Deadlock & Bộ nhớ Ảo',
+        text: `## 2.1 4 Điều kiện xảy ra Deadlock (Coffman)
+Bế tắc xảy ra đồng thời khi thỏa mãn đủ 4 điều kiện:
+1. Loại trừ tương hỗ (Mutual Exclusion).
+2. Giữ và chờ (Hold and Wait).
+3. Không trưng dụng (No Preemption).
+4. Chờ vòng tròn (Circular Wait).
+
+## 2.2 Phân trang Bộ nhớ ảo (Paging)
+Chia bộ nhớ vật lý thành các Frame và bộ nhớ logic thành các Page cùng kích thước, ánh xạ qua **Page Table** và tăng tốc phần cứng bằng bộ nhớ đệm **TLB**.`
+      },
+      {
+        title: 'Chương 3: Kiến trúc TCP/IP & Giao thức Truyền tải',
+        text: `## 3.1 So sánh TCP và UDP
+• **TCP:** Hướng kết nối, bắt tay 3 bước (SYN $\\to$ SYN-ACK $\\to$ ACK), đảm bảo thứ tự và không mất gói tin nhờ cơ chế kiểm soát tắc nghẽn và gửi lại. Phù hợp cho HTTP, Web, Email.
+• **UDP:** Không kết nối, tiêu đề gọn nhẹ 8 byte, độ trễ cực thấp, chấp nhận mất gói. Phù hợp cho DNS, VoIP, Video Streaming, Game thời gian thực.`
+      },
+      {
+        title: 'Chương 4: Tầng Ứng dụng — DNS, HTTP/2 & TLS',
+        text: `## 4.1 Vòng đời một Request Web
+1. Trình duyệt phân giải tên miền qua hệ thống **DNS** (thường chạy trên UDP cổng 53).
+2. Thiết lập kết nối TCP và bắt tay **TLS** để trao đổi khóa phiên mã hóa đầu cuối (HTTPS).
+3. Gửi yêu cầu **HTTP** (GET/POST/PUT/DELETE) với mã trạng thái phản hồi chuẩn (2xx Thành công, 3xx Chuyển hướng, 4xx Lỗi Client, 5xx Lỗi Server).`
+      }
     ]
   },
 
-  // 38. AI/ML - Paper
+  // 11. Khoa học dữ liệu — Paper (15V, Hạng B)
   {
-    id: 'mkt-38',
-    title: 'Tóm Tắt Các Kỹ Thuật Đánh Giá Mô Hình Máy Học (Evaluation Metrics)',
-    author: 'Data Enthusiast ViTudy',
-    aiScore: 91,
-    price: 10,
-    type: 'paper',
-    category: 'ai_ml',
-    date: '29/09/2026',
-    summary: 'Ma trận nhầm lẫn Confusion Matrix, ROC-AUC, Log-Loss, MAE, RMSE, R-squared và Cross-Validation K-Fold.',
-    previewText: 'ROC-AUC:\nDiện tích dưới đường cong ROC biểu thị khả năng phân tách giữa lớp âm tính và dương tính ở mọi ngưỡng.',
-    pages: [
-      { title: 'Metrics Evaluation Cheat Sheet', text: 'Bảng tra cứu chọn đúng chỉ số đánh giá cho từng bài toán Regression và Classification.' }
-    ]
-  },
-
-  // 39. Math - Paper
-  {
-    id: 'mkt-39',
-    title: 'Sổ Tay Xác Suất Điều Kiện & Công Thức Định Lý Bayes',
-    author: 'Phan Minh Khang',
+    id: '00000000-0000-4000-8000-000000000111',
+    title: 'Thiết kế Cơ sở dữ liệu Quan hệ, Chuẩn hóa 3NF & Tối ưu SQL',
+    author: 'KS. Nguyễn Thảo Vy',
     aiScore: 89,
-    price: 10,
-    type: 'paper',
-    category: 'math',
-    date: '28/09/2026',
-    summary: 'Xác suất có điều kiện P(A|B), định lý xác suất đầy đủ và công thức Bayes cập nhật niềm tin theo bằng chứng.',
-    previewText: 'ĐỊNH LÝ BAYES:\nP(A|B) = [P(B|A) * P(A)] / P(B).\nTrong đó P(A) là Prior, P(B|A) là Likelihood, P(A|B) là Posterior.',
-    pages: [
-      { title: 'Bayes Theorem in Action', text: 'Minh họa trực quan bài toán chẩn đoán y khoa và lọc thư rác Naive Bayes.' }
-    ]
-  },
-
-  // 40. CS - Paper
-  {
-    id: 'mkt-40',
-    title: 'Tóm Tắt Các Giao Thức Bảo Mật & Xác Thực JWT, OAuth2',
-    author: 'Security Specialist ViTudy',
-    aiScore: 95,
     price: 15,
     type: 'paper',
-    category: 'cs',
-    date: '27/09/2026',
-    summary: 'Cấu trúc Token JWT (Header.Payload.Signature), luồng ủy quyền Authorization Code Flow với PKCE an toàn.',
-    previewText: 'CẤU TRÚC JWT:\n1. Header (Thuật toán ký HS256/RS256)\n2. Payload (Claims dữ liệu người dùng)\n3. Signature (Chữ ký chống giả mạo)',
+    category: 'data',
+    subjectLabel: 'Khoa học dữ liệu',
+    date: '06/12/2026',
+    summary: 'Các dạng chuẩn 1NF, 2NF, 3NF, thuộc tính ACID của giao dịch, cơ chế B-Tree Index và cách tránh N+1 Query trong PostgreSQL.',
+    previewText: '1. Chuẩn hóa 1NF → 2NF → 3NF. 2. Thuộc tính giao dịch ACID & Mức cô lập. 3. B-Tree Index, Composite Index và đọc EXPLAIN ANALYZE.',
+    pageCount: 3,
+    downloadsCount: 167,
+    isAuthorVerified: true,
     pages: [
-      { title: 'Authentication & Authorization Playbook', text: 'Cẩm nang triển khai xác thực không trạng thái an toàn cho ứng dụng web.' }
+      {
+        title: '1. Chuẩn hóa Cơ sở dữ liệu (1NF – 3NF)',
+        text: `## 1.1 Các mức chuẩn hóa chống dư thừa dữ liệu
+• **1NF (Dạng chuẩn 1):** Mọi thuộc tính chỉ chứa giá trị nguyên tử (Atomic), không chứa mảng hay nhóm lặp trong một ô.
+• **2NF (Dạng chuẩn 2):** Đạt 1NF và mọi thuộc tính không khóa phải phụ thuộc hoàn toàn vào toàn bộ khóa chính (loại bỏ phụ thuộc bộ phận trên khóa ghép).
+• **3NF (Dạng chuẩn 3):** Đạt 2NF và không có thuộc tính không khóa nào phụ thuộc bắc cầu vào khóa chính ($A \\to B \\to C$).`
+      },
+      {
+        title: '2. Giao dịch ACID & Toàn vẹn Dữ liệu',
+        text: `## 2.1 Bốn trụ cột ACID
+• **Atomicity (Nguyên tử):** Giao dịch hoặc thành công trọn vẹn, hoặc rollback toàn bộ (ví dụ: chuyển ViToken trừ người mua và cộng tác giả trong cùng một RPC).
+• **Consistency (Nhất quán):** Dữ liệu luôn thỏa mãn mọi ràng buộc CHECK, FOREIGN KEY trước và sau giao dịch.
+• **Isolation (Cô lập):** Các giao dịch chạy đồng thời không làm sai lệch trạng thái của nhau (MVCC, Row-level lock \`FOR UPDATE\`).
+• **Durability (Bền vững):** Dữ liệu đã commit được ghi bền xuống đĩa (WAL).`
+      },
+      {
+        title: '3. Chiến lược Đánh chỉ mục (Indexing) & EXPLAIN',
+        text: `## 3.1 Tối ưu Truy vấn PostgreSQL
+• **B-Tree Index:** Mặc định và hiệu quả nhất cho truy vấn bằng (\`=\`), so sánh khoảng (\`<\`, \`>\`, \`BETWEEN\`) và sắp xếp (\`ORDER BY\`).
+• **Quy tắc cột trái của Composite Index:** Chỉ mục trên \`(space_id, created_at)\` hỗ trợ tốt truy vấn lọc theo \`space_id\` hoặc cả hai, nhưng không tối ưu nếu chỉ lọc theo \`created_at\`.
+• Dùng \`EXPLAIN ANALYZE\` để phát hiện \`Seq Scan\` trên bảng lớn và bổ sung Index đúng chỗ.`
+      }
+    ]
+  },
+
+  // 12. Ngoại ngữ & Luật — Book (15V, Hạng B)
+  {
+    id: '00000000-0000-4000-8000-000000000112',
+    title: 'Cẩm nang Ngữ pháp & Viết Học thuật IELTS Academic (Band 7.5+)',
+    author: 'ThS. Phạm Ngọc Hà (IELTS 8.5)',
+    aiScore: 91,
+    price: 15,
+    type: 'book',
+    category: 'humanities',
+    subjectLabel: 'Ngoại ngữ & Luật',
+    date: '08/12/2026',
+    summary: 'Cấu trúc câu phức ăn điểm Grammatical Range, chiến lược viết IELTS Writing Task 1 (biểu đồ/quy trình) và Task 2 (Opinion, Discussion, Problem-Solution).',
+    previewText: 'Chương 1: 4 Tiêu chí chấm điểm Writing. Chương 2: Ngôn ngữ mô tả xu hướng Task 1. Chương 3: Lập luận PEEL cho Task 2.',
+    pageCount: 4,
+    downloadsCount: 245,
+    isAuthorVerified: true,
+    pages: [
+      {
+        title: 'Chương 1: 4 Tiêu chí Chấm điểm & Câu Phức Chuẩn',
+        text: `## 1.1 Tiêu chí Đánh giá IELTS Writing
+Bài viết được chấm đều trên 4 trụ cột (mỗi cột 25%):
+1. **Task Achievement / Response:** Trả lời đúng trọng tâm, đủ ý, có quan điểm rõ ràng xuyên suốt.
+2. **Coherence & Cohesion:** Mạch lạc giữa các đoạn, dùng từ nối tự nhiên không lạm dụng.
+3. **Lexical Resource:** Dùng từ vựng học thuật chính xác theo văn cảnh (Collocations), tránh lặp từ.
+4. **Grammatical Range & Accuracy:** Kết hợp linh hoạt câu đơn, câu ghép, mệnh đề quan hệ, câu điều kiện và đảo ngữ.`
+      },
+      {
+        title: 'Chương 2: Chiến lược IELTS Writing Task 1',
+        text: `## 2.1 Bố cục 4 đoạn chuẩn (150+ từ, 20 phút)
+• **Introduction:** Diễn đạt lại đề bài (Paraphrase) bằng từ đồng nghĩa và cấu trúc khác.
+• **Overview (Quan trọng nhất):** Nêu 2–3 xu hướng tổng quát nổi bật nhất hoặc giá trị cao nhất/thấp nhất — tuyệt đối không đưa số liệu chi tiết vào Overview.
+• **Body 1 & Body 2:** Nhóm số liệu thông minh theo thời gian hoặc theo đối tượng để so sánh.
+
+Từ vựng mô tả biến động: *surge, soar, plummet, fluctuate, plateau, account for, overtake*.`
+      },
+      {
+        title: 'Chương 3: Mô hình Lập luận PEEL cho Task 2',
+        text: `## 3.1 Cấu trúc một đoạn Thân bài (Body Paragraph)
+Áp dụng công thức **PEEL** để bài nghị luận chặt chẽ, thuyết phục:
+• **P — Point:** Câu chủ đề nêu luận điểm chính của đoạn.
+• **E — Explain:** Giải thích nguyên nhân hoặc cơ chế tại sao luận điểm đó đúng.
+• **E — Example:** Đưa ví dụ cụ thể, thực tế hoặc giả định hợp lý để minh họa.
+• **L — Link:** Chốt lại đoạn, liên kết trực tiếp về câu hỏi đề bài.`
+      },
+      {
+        title: 'Chương 4: Tránh các Lỗi Phổ biến Mất điểm',
+        text: `## 4.1 Danh sách Kiểm tra trước khi Nộp bài
+• Không viết tắt (*don’t, can’t* $\\to$ *do not, cannot*) trong văn phong học thuật.
+• Tránh tuyệt đối lỗi **Comma Splice** (nối hai mệnh đề độc lập chỉ bằng dấu phẩy mà thiếu liên từ hoặc dấu chấm phẩy).
+• Kiểm tra sự hòa hợp chủ ngữ – động từ (Subject-Verb Agreement) và chia đúng thì (quá khứ cho số liệu lịch sử ở Task 1).`
+      }
+    ]
+  },
+
+  // 13. Toán học — Exam (30V, 6 câu hỏi thật)
+  {
+    id: '00000000-0000-4000-8000-000000000113',
+    title: 'Đề Thi Thử Toán Cao Cấp: Giải Tích & Đại Số Tuyến Tính',
+    author: 'CLB Học Thuật Toán - Tin',
+    aiScore: 93,
+    price: 30,
+    type: 'exam',
+    category: 'math',
+    subjectLabel: 'Toán học',
+    date: '09/12/2026',
+    summary: 'Bộ đề thi trắc nghiệm tương tác gồm 6 câu hỏi trọng tâm về ma trận khả nghịch, định thức, trị riêng, giới hạn L’Hôpital và tích phân.',
+    previewText: 'Câu 1: Điều kiện ma trận vuông khả nghịch. Câu 2: Trị riêng của ma trận. Câu 3: Giới hạn cơ bản. Câu 4: Chuỗi Riemann. Câu 5: Định lý Newton-Leibniz. Câu 6: Hạng của ma trận.',
+    pageCount: 6,
+    downloadsCount: 184,
+    isAuthorVerified: true,
+    pages: [
+      { title: 'Câu 1: Ma trận khả nghịch', text: 'Kiểm tra điều kiện cần và đủ để ma trận vuông cấp n khả nghịch.' },
+      { title: 'Câu 2: Giá trị riêng', text: 'Phương trình đặc trưng và tính chất tổng các giá trị riêng.' },
+      { title: 'Câu 3: Giới hạn hàm số', text: 'Tính giới hạn dạng vô định bằng quy tắc L’Hôpital.' },
+      { title: 'Câu 4: Sự hội tụ của chuỗi số', text: 'Áp dụng tiêu chuẩn chuỗi Riemann.' },
+      { title: 'Câu 5: Tích phân từng phần', text: 'Thứ tự ưu tiên đặt ẩn phụ khi tính tích phân.' },
+      { title: 'Câu 6: Định lý Rank-Nullity', text: 'Mối quan hệ giữa hạng ma trận và số chiều không gian hạt nhân.' },
+    ],
+    examQuestions: [
+      {
+        id: 'm1',
+        question: 'Cho ma trận vuông A cỡ n × n. Điều kiện nào sau đây KHÔNG tương đương với việc A khả nghịch?',
+        options: ['det(A) ≠ 0', 'rank(A) = n', 'A có ít nhất một giá trị riêng bằng 0', 'Hệ phương trình Ax = 0 chỉ có nghiệm tầm thường'],
+        correctAnswer: 2,
+        explanation: 'A khả nghịch khi và chỉ khi 0 KHÔNG phải là giá trị riêng của A (vì det(A) bằng tích các giá trị riêng).'
+      },
+      {
+        id: 'm2',
+        question: 'Tổng tất cả các giá trị riêng của một ma trận vuông A bằng giá trị nào sau đây?',
+        options: ['Định thức det(A)', 'Vết (Trace) của ma trận A', 'Hạng rank(A)', 'Chuẩn Frobenius của A'],
+        correctAnswer: 1,
+        explanation: 'Theo định lý Viète trên đa thức đặc trưng, tổng các giá trị riêng luôn bằng vết Tr(A) (tổng các phần tử trên đường chéo chính).'
+      },
+      {
+        id: 'm3',
+        question: 'Giá trị của giới hạn lim (x → 0) của (sin(3x) / x) là bao nhiêu?',
+        options: ['0', '1', '3', '1/3'],
+        correctAnswer: 2,
+        explanation: 'Áp dụng giới hạn cơ bản lim(sin(u)/u) = 1: sin(3x)/x = 3 · (sin(3x)/(3x)) → 3 khi x → 0.'
+      },
+      {
+        id: 'm4',
+        question: 'Chuỗi số dương ∑ (1 / n^α) từ n = 1 đến ∞ hội tụ khi và chỉ khi:',
+        options: ['α > 0', 'α ≥ 1', 'α > 1', 'α < 1'],
+        correctAnswer: 2,
+        explanation: 'Đây là chuỗi Riemann chuẩn: hội tụ khi α > 1 và phân kỳ khi α ≤ 1 (ví dụ chuỗi điều hòa α = 1 phân kỳ).'
+      },
+      {
+        id: 'm5',
+        question: 'Để tính tích phân ∫ x · ln(x) dx bằng phương pháp tích phân từng phần, ta nên đặt u bằng gì?',
+        options: ['u = x', 'u = ln(x)', 'u = x · ln(x)', 'u = 1/x'],
+        correctAnswer: 1,
+        explanation: 'Theo thứ tự ưu tiên đặt u (Logarit – Đa thức – Lượng giác – Mũ), ta đặt u = ln(x) và dv = x dx để khử logarit.'
+      },
+      {
+        id: 'm6',
+        question: 'Cho ma trận A kích thước 4 × 6 có rank(A) = 4. Số chiều của không gian nghiệm hệ thuần nhất Ax = 0 (dim ker A) là:',
+        options: ['0', '2', '4', '6'],
+        correctAnswer: 1,
+        explanation: 'Theo định lý Rank-Nullity: rank(A) + dim(ker A) = số cột = 6 ⇒ dim(ker A) = 6 - 4 = 2.'
+      }
+    ]
+  },
+
+  // 14. AI & Học máy — Exam (30V, 6 câu hỏi thật)
+  {
+    id: '00000000-0000-4000-8000-000000000114',
+    title: 'Đề Thi Thử Học Máy & Đánh Giá Mô Hình AI (ML Basics)',
+    author: 'Nhóm Nghiên cứu AI Lab',
+    aiScore: 95,
+    price: 30,
+    type: 'exam',
+    category: 'ai_ml',
+    subjectLabel: 'AI & Học máy',
+    date: '09/12/2026',
+    summary: 'Bộ đề trắc nghiệm 6 câu chuẩn mực về Overfitting, Regularization L1/L2, F1-Score, Precision/Recall, Gradient Descent và cơ chế Attention.',
+    previewText: 'Câu 1: Phân biệt Precision & Recall. Câu 2: Overfitting & Regularization. Câu 3: L1 vs L2. Câu 4: Softmax & Cross-Entropy. Câu 5: Attention scaling. Câu 6: Random Forest.',
+    pageCount: 6,
+    downloadsCount: 221,
+    isAuthorVerified: true,
+    pages: [
+      { title: 'Câu 1: Precision vs Recall', text: 'Lựa chọn thước đo đánh giá cho bài toán chẩn đoán bệnh hiếm.' },
+      { title: 'Câu 2: Hiện tượng Overfitting', text: 'Nhận diện dấu hiệu High Variance trên tập huấn luyện và kiểm thử.' },
+      { title: 'Câu 3: Regularization L1 & L2', text: 'Tác động của Lasso (L1) lên vector trọng số.' },
+      { title: 'Câu 4: Hàm kích hoạt tầng cuối', text: 'Chọn hàm kích hoạt cho bài toán phân loại đa lớp loại trừ lẫn nhau.' },
+      { title: 'Câu 5: Scaled Dot-Product Attention', text: 'Ý nghĩa của phép chia cho căn bậc hai của d_k.' },
+      { title: 'Câu 6: Bagging & Random Forest', text: 'Cơ chế giảm phương sai của mô hình Ensemble.' },
+    ],
+    examQuestions: [
+      {
+        id: 'ai1',
+        question: 'Trong bài toán sàng lọc ung thư (bỏ sót ca bệnh rất nguy hiểm), thước đo nào cần được ưu tiên tối đa hóa?',
+        options: ['Specificity', 'Recall (Độ nhạy)', 'Accuracy thô', 'R-squared'],
+        correctAnswer: 1,
+        explanation: 'Recall = TP / (TP + FN) đo tỷ lệ phát hiện đúng trên tổng số ca bệnh thực tế, giúp giảm thiểu âm tính giả (FN).'
+      },
+      {
+        id: 'ai2',
+        question: 'Dấu hiệu điển hình của hiện tượng Overfitting (Quá khớp) khi huấn luyện mô hình là gì?',
+        options: ['Sai số tập Train cao và tập Test cũng cao', 'Sai số tập Train rất thấp nhưng sai số tập Test cao', 'Sai số tập Test thấp hơn tập Train', 'Learning rate quá nhỏ nên không hội tụ'],
+        correctAnswer: 1,
+        explanation: 'Overfitting xảy ra khi mô hình học thuộc cả nhiễu của tập huấn luyện, khiến kết quả Train rất tốt nhưng tổng quát hóa kém trên dữ liệu mới.'
+      },
+      {
+        id: 'ai3',
+        question: 'Điểm khác biệt chính của L1 Regularization (Lasso) so với L2 Regularization (Ridge) là:',
+        options: ['L1 luôn hội tụ chậm hơn L2', 'L1 có xu hướng ép nhiều trọng số về đúng 0 (tạo mô hình thưa)', 'L1 chỉ dùng cho bài toán phân cụm không giám sát', 'L2 làm tăng số lượng tham số của mạng'],
+        correctAnswer: 1,
+        explanation: 'Hình học của chuẩn L1 có các đỉnh nhọn trên trục tọa độ nên dễ đẩy các trọng số ít quan trọng về chính xác 0, giúp chọn lọc đặc trưng.'
+      },
+      {
+        id: 'ai4',
+        question: 'Ở tầng đầu ra của mạng phân loại ảnh thành 10 lớp rời nhau (chữ số 0–9), hàm kích hoạt phù hợp nhất là:',
+        options: ['ReLU', 'Tanh', 'Softmax', 'Linear'],
+        correctAnswer: 2,
+        explanation: 'Softmax chuẩn hóa vector điểm số logits thành phân phối xác suất có tổng bằng 1 trên cả 10 lớp.'
+      },
+      {
+        id: 'ai5',
+        question: 'Trong công thức Attention(Q, K, V) = softmax(QK^T / √d_k) V, phép chia cho √d_k nhằm mục đích gì?',
+        options: ['Giảm số lượng tham số của ma trận Q', 'Ngăn tích vô hướng quá lớn đẩy Softmax vào vùng bão hòa có gradient gần 0', 'Thay thế lớp Batch Normalization', 'Chuyển dữ liệu sang không gian phức'],
+        correctAnswer: 1,
+        explanation: 'Khi d_k lớn, phương sai của tích QK^T tăng theo d_k; chia cho √d_k giữ phương sai bằng 1 để gradient truyền qua Softmax ổn định.'
+      },
+      {
+        id: 'ai6',
+        question: 'Thuật toán Random Forest cải thiện so với một Cây Quyết định đơn lẻ chủ yếu bằng cách nào?',
+        options: ['Giảm Bias bằng cách huấn luyện tuần tự', 'Giảm Variance bằng kỹ thuật Bagging và chọn ngẫu nhiên tập con đặc trưng', 'Loại bỏ hoàn toàn nhu cầu chia tập train/test', 'Sử dụng hồi quy tuyến tính ở mỗi nút lá'],
+        correctAnswer: 1,
+        explanation: 'Random Forest lấy trung bình (hoặc bầu chọn) từ nhiều cây độc lập xây trên mẫu bootstrap và tập đặc trưng ngẫu nhiên để giảm mạnh Variance.'
+      }
+    ]
+  },
+
+  // 15. Khoa học máy tính — Exam (15V, 6 câu hỏi thật)
+  {
+    id: '00000000-0000-4000-8000-000000000115',
+    title: 'Đề Thi Trắc Nghiệm Hệ Điều Hành, Mạng & Cơ Sở Dữ Liệu',
+    author: 'Ban Chuyên Môn Khoa CNTT',
+    aiScore: 91,
+    price: 15,
+    type: 'exam',
+    category: 'cs',
+    subjectLabel: 'Khoa học máy tính',
+    date: '08/12/2026',
+    summary: 'Bộ đề tổng hợp 6 câu hỏi cốt lõi về Độ phức tạp thuật toán, Deadlock, Bắt tay TCP, B-Tree Index và Chuẩn hóa CSDL.',
+    previewText: 'Câu 1: Độ phức tạp tìm kiếm nhị phân. Câu 2: Điều kiện Deadlock. Câu 3: Bắt tay 3 bước TCP. Câu 4: Giao thức DNS. Câu 5: Chuẩn 3NF. Câu 6: Thuộc tính ACID.',
+    pageCount: 6,
+    downloadsCount: 176,
+    isAuthorVerified: true,
+    pages: [
+      { title: 'Câu 1: Tìm kiếm nhị phân', text: 'Đánh giá độ phức tạp thời gian trường hợp xấu nhất.' },
+      { title: 'Câu 2: Ngăn ngừa Deadlock', text: 'Bốn điều kiện Coffman dẫn đến bế tắc tài nguyên.' },
+      { title: 'Câu 3: Thiết lập kết nối TCP', text: 'Thứ tự các gói tin trong bắt tay 3 bước.' },
+      { title: 'Câu 4: Tầng giao vận của DNS', text: 'Giao thức mặc định cho truy vấn phân giải tên miền.' },
+      { title: 'Câu 5: Chuẩn hóa dữ liệu 3NF', text: 'Loại bỏ phụ thuộc bắc cầu trong thiết kế bảng.' },
+      { title: 'Câu 6: Tính nguyên tử ACID', text: 'Đảm bảo an toàn cho giao dịch tài chính.' },
+    ],
+    examQuestions: [
+      {
+        id: 'cs1',
+        question: 'Độ phức tạp thời gian ở trường hợp xấu nhất của thuật toán Tìm kiếm nhị phân (Binary Search) trên mảng đã sắp xếp gồm n phần tử là:',
+        options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
+        correctAnswer: 1,
+        explanation: 'Mỗi bước so sánh loại bỏ một nửa không gian tìm kiếm nên số bước tối đa tỉ lệ với log2(n).'
+      },
+      {
+        id: 'cs2',
+        question: 'Đâu KHÔNG phải là một trong 4 điều kiện Coffman cần thiết để xảy ra Deadlock?',
+        options: ['Loại trừ tương hỗ (Mutual Exclusion)', 'Giữ và chờ (Hold and Wait)', 'Chờ vòng tròn (Circular Wait)', 'Lập lịch ưu tiên (Preemptive Scheduling)'],
+        correctAnswer: 3,
+        explanation: 'Deadlock yêu cầu điều kiện "Không trưng dụng" (No Preemption), không phải Preemptive Scheduling.'
+      },
+      {
+        id: 'cs3',
+        question: 'Trình tự đúng của quá trình bắt tay 3 bước (3-Way Handshake) khi thiết lập kết nối TCP là:',
+        options: ['ACK → SYN → SYN-ACK', 'SYN → SYN-ACK → ACK', 'SYN → ACK → FIN', 'FIN → ACK → SYN'],
+        correctAnswer: 1,
+        explanation: 'Client gửi SYN, Server phản hồi SYN-ACK, và Client xác nhận lại bằng ACK để bắt đầu truyền dữ liệu.'
+      },
+      {
+        id: 'cs4',
+        question: 'Truy vấn phân giải tên miền DNS thông thường mặc định sử dụng giao thức tầng giao vận nào ở cổng 53?',
+        options: ['UDP', 'ICMP', 'ARP', 'SSH'],
+        correctAnswer: 0,
+        explanation: 'Truy vấn DNS ngắn gọn và cần độ trễ thấp nên mặc định chạy trên UDP cổng 53 (chỉ dùng TCP khi chuyển vùng hoặc gói quá lớn).'
+      },
+      {
+        id: 'cs5',
+        question: 'Một bảng quan hệ đạt dạng chuẩn 3 (3NF) khi đạt 2NF và:',
+        options: ['Mọi cột đều phải là kiểu số nguyên', 'Không có phụ thuộc bắc cầu từ khóa chính qua thuộc tính không khóa', 'Chỉ có duy nhất một khóa ngoại', 'Không cho phép giá trị NULL'],
+        correctAnswer: 1,
+        explanation: '3NF loại bỏ phụ thuộc hàm bắc cầu giữa các thuộc tính không khóa nhằm tránh bất thường khi cập nhật/xóa.'
+      },
+      {
+        id: 'cs6',
+        question: 'Trong giao dịch ngân hàng (trừ tiền tài khoản A và cộng tiền tài khoản B), thuộc tính nào của ACID đảm bảo không bao giờ xảy ra trạng thái trừ tiền A nhưng chưa cộng cho B?',
+        options: ['Atomicity (Tính nguyên tử)', 'Availability (Tính sẵn sàng)', 'Latency (Độ trễ)', 'Sharding (Phân mảnh)'],
+        correctAnswer: 0,
+        explanation: 'Atomicity đảm bảo giao dịch thực thi theo nguyên tắc "tất cả hoặc không có gì" — nếu bước cộng thất bại, bước trừ sẽ được rollback.'
+      }
+    ]
+  },
+
+  // 16. Ngoại ngữ & Luật — Exam (15V, 6 câu hỏi thật)
+  {
+    id: '00000000-0000-4000-8000-000000000116',
+    title: 'Đề Thi Trắc Nghiệm Pháp Luật Đại Cương & Sở Hữu Trí Tuệ',
+    author: 'ThS. Lê Minh Ngọc (Khoa Luật)',
+    aiScore: 88,
+    price: 15,
+    type: 'exam',
+    category: 'humanities',
+    subjectLabel: 'Ngoại ngữ & Luật',
+    date: '07/12/2026',
+    summary: 'Bộ đề ôn tập 6 câu hỏi về cấu trúc quy phạm pháp luật, năng lực hành vi dân sự, quyền tác giả, hợp đồng và trách nhiệm pháp lý.',
+    previewText: 'Câu 1: 3 bộ phận của quy phạm pháp luật. Câu 2: Độ tuổi thành niên. Câu 3: Bảo hộ quyền tác giả. Câu 4: Hiệu lực hợp đồng. Câu 5: Lỗi cố ý vs vô ý. Câu 6: Hiến pháp.',
+    pageCount: 6,
+    downloadsCount: 138,
+    isAuthorVerified: true,
+    pages: [
+      { title: 'Câu 1: Quy phạm pháp luật', text: 'Cấu trúc 3 bộ phận kinh điển của một quy phạm pháp luật.' },
+      { title: 'Câu 2: Năng lực hành vi dân sự', text: 'Độ tuổi có năng lực hành vi dân sự đầy đủ theo Bộ luật Dân sự.' },
+      { title: 'Câu 3: Quyền tác giả', text: 'Thời điểm phát sinh quyền tác giả đối với tác phẩm sáng tạo.' },
+      { title: 'Câu 4: Điều kiện hiệu lực hợp đồng', text: 'Các điều kiện bắt buộc để giao dịch dân sự có hiệu lực.' },
+      { title: 'Câu 5: Yếu tố lỗi', text: 'Phân biệt các hình thức lỗi trong trách nhiệm pháp lý.' },
+      { title: 'Câu 6: Hệ thống văn bản QPPL', text: 'Văn bản có hiệu lực pháp lý cao nhất trong hệ thống pháp luật.' },
+    ],
+    examQuestions: [
+      {
+        id: 'law1',
+        question: 'Một quy phạm pháp luật hoàn chỉnh thông thường gồm 3 bộ phận nào?',
+        options: ['Giả định – Quy định – Chế tài', 'Mở đầu – Nội dung – Kết luận', 'Chủ thể – Khách thể – Nội dung', 'Lập pháp – Hành pháp – Tư pháp'],
+        correctAnswer: 0,
+        explanation: 'Cấu trúc quy phạm pháp luật gồm: Giả định (hoàn cảnh áp dụng), Quy định (quy tắc xử sự) và Chế tài (hậu quả pháp lý nếu vi phạm).'
+      },
+      {
+        id: 'law2',
+        question: 'Theo Bộ luật Dân sự Việt Nam hiện hành, người có năng lực hành vi dân sự đầy đủ là người:',
+        options: ['Từ đủ 15 tuổi trở lên', 'Từ đủ 16 tuổi trở lên', 'Từ đủ 18 tuổi trở lên (trừ trường hợp mất/hạn chế năng lực)', 'Từ đủ 21 tuổi trở lên'],
+        correctAnswer: 2,
+        explanation: 'Người thành niên là người từ đủ 18 tuổi trở lên và có năng lực hành vi dân sự đầy đủ nếu không bị Tòa án tuyên bố mất/hạn chế.'
+      },
+      {
+        id: 'law3',
+        question: 'Quyền tác giả đối với một tài liệu học thuật hoặc phần mềm phát sinh kể từ thời điểm nào?',
+        options: ['Khi nộp đơn đăng ký tại Cục Bản quyền', 'Kể từ khi tác phẩm được sáng tạo và thể hiện dưới một hình thức vật chất nhất định', 'Khi tác phẩm được bán lần đầu tiên', 'Sau 30 ngày kể từ ngày xuất bản'],
+        correctAnswer: 1,
+        explanation: 'Quyền tác giả phát sinh tự động ngay khi tác phẩm được định hình dưới hình thức vật chất nhất định, không phụ thuộc việc đã đăng ký hay chưa.'
+      },
+      {
+        id: 'law4',
+        question: 'Yếu tố nào sau đây khiến một giao dịch dân sự (hợp đồng) bị tuyên bố VÔ HIỆU?',
+        options: ['Ký kết qua phương thức điện tử', 'Mục đích và nội dung giao dịch vi phạm điều cấm của luật hoặc trái đạo đức xã hội', 'Không công chứng dù luật không bắt buộc', 'Giá trị hợp đồng nhỏ hơn 1 triệu đồng'],
+        correctAnswer: 1,
+        explanation: 'Điều 117 Bộ luật Dân sự quy định mục đích và nội dung không được vi phạm điều cấm của luật, không trái đạo đức xã hội.'
+      },
+      {
+        id: 'law5',
+        question: 'Hành vi nhận thức rõ hành vi của mình là nguy hiểm cho xã hội, thấy trước hậu quả có thể xảy ra và mong muốn hậu quả đó xảy ra thuộc loại lỗi nào?',
+        options: ['Lỗi vô ý vì quá tự tin', 'Lỗi vô ý do cẩu thả', 'Lỗi cố ý trực tiếp', 'Sự kiện bất khả kháng'],
+        correctAnswer: 2,
+        explanation: 'Lỗi cố ý trực tiếp hội đủ cả hai dấu hiệu: nhận thức rõ tính nguy hiểm và mong muốn hậu quả xảy ra.'
+      },
+      {
+        id: 'law6',
+        question: 'Trong hệ thống văn bản quy phạm pháp luật Việt Nam, văn bản nào có hiệu lực pháp lý cao nhất?',
+        options: ['Bộ luật', 'Nghị định của Chính phủ', 'Hiến pháp', 'Thông tư của Bộ trưởng'],
+        correctAnswer: 2,
+        explanation: 'Hiến pháp là luật cơ bản của Nhà nước, có hiệu lực pháp lý cao nhất; mọi văn bản khác phải phù hợp với Hiến pháp.'
+      }
     ]
   }
 ];

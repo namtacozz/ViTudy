@@ -96,6 +96,19 @@ export function KnowInheritPublishModal({
 
     await new Promise(resolve => setTimeout(resolve, 1100));
 
+    const totalTextLen = (item?.pages || []).reduce((acc, p) => acc + (p.text || '').trim().length, 0);
+    if (totalTextLen < 120) {
+      setAuditResult({
+        score: 35,
+        price: 5,
+        authorEarn: 4.2,
+        approved: false,
+        reason: 'Tài liệu quá ngắn hoặc chưa có nội dung văn bản thực tế (cần tối thiểu 120 ký tự).'
+      });
+      setIsAuditing(false);
+      return;
+    }
+
     const totalWords = (item?.pages || []).reduce((acc, p) => acc + (p.text || '').split(/\s+/).length, 0);
     const calculatedScore = Math.min(98, Math.max(72, Math.floor(70 + ((item?.pageCount || 1) * 3) + (totalWords / 250))));
     
