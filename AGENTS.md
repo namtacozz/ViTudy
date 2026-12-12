@@ -15,6 +15,7 @@ ViTudy là không gian bàn học 2.5D tích hợp AI tập trung vào vòng l�
 **Vào bàn học 2.5D $\rightarrow$ Tải tài liệu (PDF / DOCX / TXT / URL) $\rightarrow$ Đọc, highlight/ghi chú, hỏi AI từng dòng (Inteline) & ôn tập (STudy: Tóm tắt / Trắc nghiệm / Flashcard SM-2 / Lộ trình) $\rightarrow$ Chia sẻ & mua bán tài liệu (KnowInherit 85/15) + Nạp ViToken (VietQR).**
 
 - **4 vật thể học tập trên bàn:** `BookSpread` (sách mở đôi), `PaperSheet` (tờ giấy đơn / đề thi A4), `StickyNoteItem` (ghi chú dán), `ExamQuizCard` (thẻ trắc nghiệm lật mặt 3D).
+- **Đồng hành học tập:** **Streak Pet vịt 4 giai đoạn** (`FloatingPet` + `PetGalleryModal`: Trứng $\rightarrow$ Nứt vỏ $\rightarrow$ Vịt con $\rightarrow$ Trưởng thành, điểm danh chuỗi ngày qua `localStorage` kèm trạng thái thức/ngủ).
 - **Chế độ hỗ trợ:** `HomePage` (100vh), `/market`, `/dashboard`, `/profile`, `/auth/*`, `MobileCompanionView`.
 
 ---

@@ -1,7 +1,7 @@
 # 08_FEATURE_STATUS.md — Ma Trận Tiến Độ Tính Năng ViTudy (SRS Audit)
 
 > **Commit Hash:** `Current Working Tree (Production Ready)`  
-> **Cập nhật lần cuối:** `2026-11-07`  
+> **Cập nhật lần cuối:** `2026-12-12`  
 > **Tài liệu nguồn kiểm chứng:** [`SRS_ViTudy.md`](file:///F:/AppMaking/ViTudy/SRS_ViTudy.md)  
 > **Trạng thái:** Đã kiểm thử tự động toàn diện qua Chrome DevTools (`http://127.0.0.1:9222`) đạt 100% tiêu chí.
 
@@ -43,4 +43,5 @@
 | **SRS 9.3** | Hướng Dẫn Làm Quen Onboarding Tour 7 Bước | `DROPPED (MVP)` | — | Đã lược bỏ khỏi MVP để tinh gọn giao diện bàn học. |
 | **SRS 9.4** | Landing Page Giới Thiệu & Bảng Giá Khóa Học | `DROPPED (MVP)` | — | Thay bằng `HomePage` trực tiếp tại `/`. |
 | **SRS 9.5** | Pháp Lý, An Toàn Thông Tin & Sổ Tay Bàn Giao | `PARTIAL` | [`docs/ops/DEPLOY_RUNBOOK.md`](file:///F:/AppMaking/ViTudy/docs/ops/DEPLOY_RUNBOOK.md), [`docs/ops/LAUNCH_CHECKLIST.md`](file:///F:/AppMaking/ViTudy/docs/ops/LAUNCH_CHECKLIST.md) | Đã lược bỏ các trang phụ `/about`, `/faq`, `/terms`, `/privacy` ở bản MVP. |
-| **SRS 9.6** | Viewport Culling 60 FPS, PWA Manifest & CSP | `DONE` | [`src/lib/viewportCulling.ts`](file:///F:/AppMaking/ViTudy/src/lib/viewportCulling.ts), [`src/app/manifest.ts`](file:///F:/AppMaking/ViTudy/src/app/manifest.ts), [`src/app/layout.tsx`](file:///F:/AppMaking/ViTudy/src/app/layout.tsx) | Bounding sphere culling loại trừ vật thể ngoài màn hình (+margin 500px), Web App Manifest standalone cho PWA, thẻ meta CSP siết chặt an toàn kết nối. |
+| **SRS 9.6** | Viewport Culling 60 FPS, PWA Manifest & CSP | `DONE` | [`src/lib/viewportCulling.ts`](file:///F:/AppMaking/ViTudy/src/lib/viewportCulling.ts), [`public/manifest.json`](file:///F:/AppMaking/ViTudy/public/manifest.json), [`src/app/layout.tsx`](file:///F:/AppMaking/ViTudy/src/app/layout.tsx) | Bounding sphere culling loại trừ vật thể ngoài màn hình (+margin 500px), Web App Manifest standalone cho PWA, thẻ meta CSP siết chặt an toàn kết nối. |
+| **MVP Core** | Streak Pet vịt 4 giai đoạn (`FloatingPet`) | `DONE` | [`src/components/pet/FloatingPet.tsx`](file:///F:/AppMaking/ViTudy/src/components/pet/FloatingPet.tsx), [`src/components/pet/PetGalleryModal.tsx`](file:///F:/AppMaking/ViTudy/src/components/pet/PetGalleryModal.tsx), [`src/components/pet/usePet.ts`](file:///F:/AppMaking/ViTudy/src/components/pet/usePet.ts), [`src/components/pet/stages.ts`](file:///F:/AppMaking/ViTudy/src/components/pet/stages.ts) | Điểm danh chuỗi ngày qua `localStorage`, trạng thái thức/ngủ theo giờ VN, tiến hóa 4 cấp (Trứng → Nứt vỏ → Vịt con → Trưởng thành). |

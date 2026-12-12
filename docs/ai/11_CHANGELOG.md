@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-12 19:30 — main (Khôi Phục Streak Pet Vịt 4 Giai Đoạn)
+- Task: Khôi phục tính năng Streak Pet vịt 4 giai đoạn (`FloatingPet`) từ lịch sử commit `c22fa1a^`, loại bỏ gọi API `/api/pet/*` gây 404 trên static build, chuẩn hóa icon SVG (`lucide-react`) và tích hợp vào `RootLayout`.
+- Changed:
+  - `src/components/pet/usePet.ts`: Gỡ bỏ 2 lệnh fetch `/api/pet/status` và `/api/pet/checkin` không tồn tại, dùng trực tiếp `localStorage` (`vitudy_pet_streak`).
+  - `src/components/pet/PetGalleryModal.tsx`: Thay emoji `🔥`/`🎉` bằng icon `Flame`/`Trophy` (`lucide-react`), nâng nút đóng `X` lên `w-11 h-11` (44px) và đặt `z-[9995]`.
+  - `src/components/pet/FloatingPet.tsx`: Chuẩn hóa `z-[9996]` cho modal tiến hóa.
+  - `src/app/layout.tsx`: Thêm `<FloatingPet />` vào bên trong `<StudySpaceProvider>`.
+  - `AGENTS.md`, `docs/ai/08_FEATURE_STATUS.md`, `docs/ai/SNAPSHOT.md`, `docs/ai/00_INDEX.md`: Cập nhật trạng thái Pet vịt 4 giai đoạn.
+- Added/Removed: Khôi phục 6 tệp trong `src/components/pet/` (`FloatingPet.tsx`, `FloatingPet.test.tsx`, `PetGalleryModal.tsx`, `pet.css`, `stages.ts`, `usePet.ts`).
+- Verified by: `npx tsc --noEmit`, `pnpm run lint`, `pnpm test`, `pnpm run docs:check`, và kiểm tra trực tiếp trên trình duyệt tại `http://localhost:3000`.
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-12 19:00 — main (Cải Tiến Bố Cục & Typography Trang Chủ HomePage)
 - Task: Tái cấu trúc Trang chủ (`HomePage.tsx`) theo Phương án A để triệt tiêu khoảng trống chết ở nửa dưới màn hình `100vh`, tăng cỡ chữ dễ đọc, đảo trọng tâm Hero sang "Tiếp tục học", chuyển mặc định "Mở lại gần đây" sang Lưới thẻ có mini-preview và thêm dải "Khám phá Chợ tài liệu" KnowInherit.
 - Changed:

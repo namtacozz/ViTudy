@@ -6,9 +6,9 @@
 
 ## 1. Tóm Tắt Dự Án & Sức Khỏe Repo (Health Summary)
 * **Định nghĩa (5 dòng):** ViTudy là không gian bàn học 2.5D tích hợp AI tập trung vào vòng lặp cốt lõi: Bàn học vô cực với 4 vật thể học tập (`BookSpread`, `PaperSheet`, `StickyNoteItem`, `ExamQuizCard`), động cơ học tập Hybrid (Non-AI TextRank/Cloze/SM-2 + AI Gateway đa chế độ ChatGPT/Gemini/OpenAI), hỏi đáp từng dòng Inteline nối dây SVG, kết hợp Chợ KnowInherit 85/15 và nạp ViToken qua VietQR.
-* **Giai đoạn phát triển:** Đã hoàn tất tinh gọn dự án về chuẩn MVP Core (`src/` giảm từ 215 xuống 135 tệp / 32,493 dòng; `scripts/` còn 2; `AGENTS.md` cô đọng còn 8.98 KB), lược bỏ toàn bộ phân hệ giải trí/phụ trợ (BoardGame, FloatingPet, Social/WebRTC, Discord Activity, Pomodoro, các vật thể phụ).
+* **Giai đoạn phát triển:** Đã hoàn tất tinh gọn dự án về chuẩn MVP Core (`scripts/` còn 2; `AGENTS.md` cô đọng), lược bỏ phân hệ giải trí/phụ trợ ngoài phạm vi (BoardGame, Social/WebRTC, Discord Activity, Pomodoro, các vật thể phụ) và giữ lại **Streak Pet vịt 4 giai đoạn (`FloatingPet`)** dùng ảnh tại `public/brand/pet/`.
 * **Sức khỏe Repo (Health):**
-  * `Unit & Integration Tests`: **Pass** (`pnpm test`: 25/25 files, 86/86 tests pass).
+  * `Unit & Integration Tests`: **Pass** (`pnpm test`: 26/26 files, 91/91 tests pass).
   * `TypeCheck`: **Pass** (`npx tsc --noEmit`: 0 lỗi).
   * `Build`: **Pass** (`pnpm run build:pages` xuất tĩnh sạch 100%).
 

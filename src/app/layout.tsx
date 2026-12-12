@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ViTokenProvider } from '@/context/ViTokenContext';
 import { StudySpaceProvider } from '@/context/StudySpaceContext';
+import { FloatingPet } from '@/components/pet/FloatingPet';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -74,6 +75,7 @@ export default function RootLayout({
           <ViTokenProvider>
             <StudySpaceProvider>
               {children}
+              <FloatingPet />
             </StudySpaceProvider>
           </ViTokenProvider>
         </AuthProvider>
