@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-12 20:15 — main (Clamp Tọa Độ FloatingPet Trong Viewport)
+- Task: Sửa lỗi `FloatingPet` bị ẩn ngoài màn hình khi khôi phục tọa độ cũ từ `localStorage` (`vitudy_pet_position_v1`) vượt quá kích thước cửa sổ trình duyệt hiện tại.
+- Changed:
+  - `src/components/pet/FloatingPet.tsx`: Thêm hàm `clampPetPosition(x, y)` để giới hạn tọa độ vào `[14..innerWidth-102, 24..innerHeight-112]` cả lúc khởi tạo từ `localStorage` lẫn khi resize.
+  - `src/components/pet/FloatingPet.test.tsx`: Thêm test case kiểm tra clamp tọa độ vượt biên (`5000, 4000`) trên viewport `1024x768`.
+- Verified by: `npx tsc --noEmit`, `pnpm run lint`, `pnpm test`, `pnpm run docs:check`.
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-12 19:30 — main (Khôi Phục Streak Pet Vịt 4 Giai Đoạn)
 - Task: Khôi phục tính năng Streak Pet vịt 4 giai đoạn (`FloatingPet`) từ lịch sử commit `c22fa1a^`, loại bỏ gọi API `/api/pet/*` gây 404 trên static build, chuẩn hóa icon SVG (`lucide-react`) và tích hợp vào `RootLayout`.
 - Changed:

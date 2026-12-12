@@ -9,6 +9,27 @@ import './pet.css';
 
 const STORAGE_KEY = 'vitudy_pet_position_v1';
 const DRAG_THRESHOLD = 6; // Dưới 6px tính là Tap/Click, trên 6px tính là Kéo
+const PET_SIZE = 88;
+const PADDING_X = 14;
+const PADDING_Y = 24;
+
+function clampPetPosition(x: number, y: number): { x: number; y: number } {
+  if (typeof window === 'undefined') {
+    return { x: Number.isFinite(x) ? x : 280, y: Number.isFinite(y) ? y : 400 };
+  }
+  const maxX = Math.max(PADDING_X, window.innerWidth - PET_SIZE - PADDING_X);
+  const maxY = Math.max(PADDING_Y, window.innerHeight - PET_SIZE - PADDING_Y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return {
+      x: Math.max(PADDING_X, window.innerWidth - PET_SIZE - 16),
+      y: Math.max(80, Math.min(window.innerHeight - 200, maxY)),
+    };
+  }
+  return {
+    x: Math.min(Math.max(PADDING_X, x), maxX),
+    y: Math.min(Math.max(PADDING_Y, y), maxY),
+  };
+}
 
 export const FloatingPet: React.FC = () => {
   const { status, loading, checkin, isCheckingIn, evolutionModalData, closeEvolutionModal } = usePet();
@@ -21,13 +42,13 @@ export const FloatingPet: React.FC = () => {
 
   const dragStartRef = useRef<{ pointerX: number; pointerY: number; petX: number; petY: number } | null>(null);
   const hasMovedRef = useRef(false);
-  const petSize = 88;
+  const petSize = PET_SIZE;
 
   const stageConfig = useMemo(() => {
     return getStageConfig(status?.stage || 1);
   }, [status?.stage]);
 
-  // Khởi tạo vị trí ban đầu từ localStorage hoặc góc phải màn hình
+  // Khởi tạo vị trí ban đầu từ localStorage hoặc góc phải màn hình (luôn clamp trong viewport)
   useEffect(() => {
     setMounted(true);
     try {
@@ -35,7 +56,13 @@ export const FloatingPet: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
-          setPosition(parsed);
+          const clamped = clampPetPosition(parsed.x, parsed.y);
+          if (clamped.x !== parsed.x || clamped.y !== parsed.y) {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(clamped));
+            } catch {}
+          }
+          setPosition(clamped);
           return;
         }
       }
@@ -43,21 +70,13 @@ export const FloatingPet: React.FC = () => {
 
     const defaultX = typeof window !== 'undefined' ? Math.max(16, window.innerWidth - petSize - 16) : 280;
     const defaultY = typeof window !== 'undefined' ? Math.max(80, window.innerHeight - 200) : 400;
-    setPosition({ x: defaultX, y: defaultY });
-  }, []);
+    setPosition(clampPetPosition(defaultX, defaultY));
+  }, [petSize]);
 
   // Đảm bảo vị trí luôn nằm trong viewport khi thay đổi kích thước cửa sổ
   useEffect(() => {
     const handleResize = () => {
-      setPosition((prev) => {
-        if (!prev) return null;
-        const maxX = window.innerWidth - petSize - 14;
-        const maxY = window.innerHeight - petSize - 24;
-        return {
-          x: Math.min(Math.max(14, prev.x), Math.max(14, maxX)),
-          y: Math.min(Math.max(24, prev.y), Math.max(24, maxY)),
-        };
-      });
+      setPosition((prev) => (prev ? clampPetPosition(prev.x, prev.y) : null));
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);

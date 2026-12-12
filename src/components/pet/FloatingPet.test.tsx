@@ -103,4 +103,22 @@ describe('FloatingPet Widget Component', () => {
     expect(screen.getByText('Bộ Sưu Tập Thú Cưng')).toBeDefined();
     expect(screen.getByText(/Kỷ lục chuỗi bền bỉ nhất/)).toBeDefined();
   });
+
+  it('clamps out-of-bounds localStorage position into current viewport on mount', () => {
+    const origWidth = window.innerWidth;
+    const origHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
+
+    localStorage.setItem('vitudy_pet_position_v1', JSON.stringify({ x: 5000, y: 4000 }));
+    render(<FloatingPet />);
+
+    const petContainer = screen.getByTitle('Bấm để đánh thức và điểm danh hôm nay');
+    // 1024 - 88 - 14 = 922; 768 - 88 - 24 = 656
+    expect(petContainer.style.transform).toBe('translate3d(922px, 656px, 0px)');
+
+    localStorage.removeItem('vitudy_pet_position_v1');
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: origWidth });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: origHeight });
+  });
 });
