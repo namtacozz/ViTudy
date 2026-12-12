@@ -15,8 +15,7 @@ import {
   X,
   BookOpen,
   FileText,
-  HelpCircle,
-  ExternalLink
+  HelpCircle
 } from 'lucide-react';
 
 interface KnowInheritPublishModalProps {
@@ -55,6 +54,7 @@ export function KnowInheritPublishModal({
   const [description, setDescription] = useState('');
   const [previewExcerpt, setPreviewExcerpt] = useState(item?.pages?.[0]?.text?.slice(0, 220) || '');
   const [hasCopyrightConsent, setHasCopyrightConsent] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -369,23 +369,40 @@ export function KnowInheritPublishModal({
               </div>
 
               {/* Cam kết bản quyền (Bắt buộc) */}
-              <label className="flex items-start gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  required
-                  checked={hasCopyrightConsent}
-                  onChange={(e) => setHasCopyrightConsent(e.target.checked)}
-                  className="w-4 h-4 accent-[#E0562D] rounded cursor-pointer mt-0.5 flex-shrink-0"
-                />
-                <span className="leading-snug">
-                  Tôi xác nhận có quyền chia sẻ tài liệu này, không vi phạm bản quyền và cam kết tuân thủ{' '}
-                  <a href="/terms" target="_blank" rel="noreferrer" className="text-[#E0562D] underline font-semibold inline-flex items-center gap-0.5">
-                    Điều khoản chia sẻ tri thức
-                    <ExternalLink className="w-2.5 h-2.5" />
-                  </a>{' '}
-                  của ViTudy.
-                </span>
-              </label>
+              <div className="space-y-2">
+                <label className="flex items-start gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={hasCopyrightConsent}
+                    onChange={(e) => setHasCopyrightConsent(e.target.checked)}
+                    className="w-4 h-4 accent-[#E0562D] rounded cursor-pointer mt-0.5 flex-shrink-0"
+                  />
+                  <span className="leading-snug">
+                    Tôi xác nhận có quyền chia sẻ tài liệu này, không vi phạm bản quyền và cam kết tuân thủ{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowTerms((prev) => !prev);
+                      }}
+                      className="text-[#E0562D] underline font-semibold inline cursor-pointer"
+                    >
+                      Điều khoản chia sẻ tri thức
+                    </button>{' '}
+                    của ViTudy.
+                  </span>
+                </label>
+                {showTerms && (
+                  <div className="bg-white border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600 space-y-1">
+                    <p className="font-semibold text-slate-800">Tóm tắt điều khoản chia sẻ tri thức:</p>
+                    <p>1. Tài liệu phải do tác giả tự biên soạn hoặc có quyền chia sẻ hợp pháp.</p>
+                    <p>2. Doanh thu từ lượt mở khóa được chia theo tỷ lệ 85% cho tác giả và 15% duy trì nền tảng.</p>
+                    <p>3. Không đăng tải nội dung vi phạm bản quyền, thông tin nhạy cảm hoặc sai lệch học thuật.</p>
+                  </div>
+                )}
+              </div>
 
               {/* Actions */}
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">

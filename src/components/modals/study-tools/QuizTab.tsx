@@ -318,7 +318,7 @@ Trả về dạng JSON array hợp lệ, KHÔNG thêm bất kỳ văn bản nào
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-xs text-center border-2 border-dashed border-slate-200 rounded-xl p-4">
               <HelpCircle className="w-6 h-6 mb-1.5 text-slate-300 stroke-[2.4]" />
-              <span>Nhấn "Sinh câu hỏi" để tạo đề ôn tập trắc nghiệm</span>
+              <span>Nhấn &ldquo;Sinh câu hỏi&rdquo; để tạo đề ôn tập trắc nghiệm</span>
             </div>
           )}
         </div>

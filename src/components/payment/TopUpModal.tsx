@@ -114,13 +114,20 @@ export function TopUpModal({ isOpen, onClose }: TopUpModalProps) {
     }
   };
 
-  const isDevMode = process.env.NODE_ENV === 'development';
+  const canSimulateDemo =
+    process.env.NODE_ENV === 'development' ||
+    (typeof window !== 'undefined' && (
+      window.location.search.includes('dev=true') ||
+      window.location.search.includes('demo=true') ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    ));
 
   const selectedPkg = packages.find(p => p.id === selectedPackageId) || packages[0];
 
   const handleSimulateDemoTopUp = () => {
-    addTokens(5, 'Nạp thử nghiệm 0đ kiểm thử đồ án');
-    setDemoNotice('Đã cộng 5 ViToken thử nghiệm vào ví của bạn.');
+    addTokens(50, 'Nạp thử nghiệm 0đ kiểm thử đồ án');
+    setDemoNotice('Đã cộng 50 ViToken thử nghiệm vào ví của bạn.');
     setTimeout(() => {
       setDemoNotice(null);
       onClose();
@@ -151,7 +158,7 @@ export function TopUpModal({ isOpen, onClose }: TopUpModalProps) {
           id="close-topup-modal"
           onClick={onClose}
           aria-label="Đóng nạp ViToken"
-          className="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute top-3.5 right-3.5 w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -268,15 +275,15 @@ export function TopUpModal({ isOpen, onClose }: TopUpModalProps) {
                   </div>
 
                   <div className="flex items-center gap-2 w-full sm:w-auto">
-                    {/* Nút nạp thử nghiệm cho người chấm điểm - Chỉ hiện ở môi trường dev/test */}
-                    {isDevMode && (
+                    {/* Nút nạp thử nghiệm cho người chấm điểm - Hiện ở localhost hoặc khi có ?dev=true / ?demo=true */}
+                    {canSimulateDemo && (
                       <button
                         type="button"
                         onClick={handleSimulateDemoTopUp}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 text-xs text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
                       >
                         <FlaskConical className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Nạp thử 5 V</span>
+                        <span>Nạp thử 50 V</span>
                       </button>
                     )}
 

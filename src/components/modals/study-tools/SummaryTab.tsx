@@ -157,7 +157,7 @@ export function SummaryTab({ fullText, documentTitle, isPaper, targetPos }: Summ
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-xs text-center border-2 border-dashed border-slate-200 rounded-xl p-4">
               <Sparkles className="w-6 h-6 mb-1.5 text-slate-300 stroke-[2.4]" />
-              <span>Nhấn "Tạo tóm tắt" để trích xuất các ý cốt lõi của tài liệu</span>
+              <span>Nhấn &ldquo;Tạo tóm tắt&rdquo; để trích xuất các ý cốt lõi của tài liệu</span>
             </div>
           )}
         </div>
@@ -229,7 +229,7 @@ export function SummaryTab({ fullText, documentTitle, isPaper, targetPos }: Summ
             <Sparkles className="w-7 h-7 mb-2 text-[#E0562D]" />
             <span className="font-bold text-slate-800 text-sm mb-1">Chưa có bản tóm tắt</span>
             <span className="text-slate-500 max-w-sm">
-              Nhấn "Tạo tóm tắt" để trích xuất 4-5 luận điểm cốt lõi của tài liệu.
+              Nhấn &ldquo;Tạo tóm tắt&rdquo; để trích xuất 4-5 luận điểm cốt lõi của tài liệu.
             </span>
           </div>
         )}

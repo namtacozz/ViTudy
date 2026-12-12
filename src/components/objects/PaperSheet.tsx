@@ -45,10 +45,6 @@ interface PaperSheetProps {
 }
 
 export function PaperSheetComponent({ item, isSelected }: PaperSheetProps) {
-  if (item.isExamSheet && item.examData) {
-    return <ExamQuizCard item={item} isSelected={isSelected} />;
-  }
-
   const { 
     selectItem, 
     removeDeskItem,
@@ -106,8 +102,8 @@ export function PaperSheetComponent({ item, isSelected }: PaperSheetProps) {
     const fullText = item.pages.map(p => `${p.title ? p.title + '\n' : ''}${p.text}`).join('\n\n');
     const cards = generateFlashcardsFromRules(fullText, 4);
     const cardContent = cards.length > 0
-      ? cards.map((c, i) => `📌 Thẻ ${i + 1}: ${c.front}\n👉 Ý nghĩa: ${c.back}`).join('\n\n')
-      : `📌 Khái niệm: ${cleanTitle}\n👉 Ghi nhớ: ${item.pages[0]?.text.slice(0, 150)}...`;
+      ? cards.map((c, i) => `Thẻ ${i + 1}: ${c.front}\nÝ nghĩa: ${c.back}`).join('\n\n')
+      : `Khái niệm: ${cleanTitle}\nGhi nhớ: ${item.pages[0]?.text.slice(0, 150)}...`;
     
     const targetX = item.x + (isExam ? 460 : 360) + 30;
     const targetY = item.y;
@@ -227,6 +223,10 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
 
   const isExam = !!item.isExamSheet && !!item.examData;
   const exam = item.examData;
+
+  if (isExam && exam) {
+    return <ExamQuizCard item={item} isSelected={isSelected} />;
+  }
 
   return (
     <div

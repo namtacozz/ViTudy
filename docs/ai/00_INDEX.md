@@ -1,7 +1,7 @@
 # 00_INDEX.md — Chỉ Mục & Giao Thức Bộ Nhớ Dự Án ViTudy
 
 > **Commit Hash:** `Current Working Tree`  
-> **Cập nhật lần cuối:** `2026-12-11`  
+> **Cập nhật lần cuối:** `2026-12-12`  
 > **Trạng thái Codebase:** Đã tinh gọn về đúng chuẩn MVP Core (Bàn học 2.5D, 4 vật thể học tập, Inteline & STudy AI/Non-AI, Chợ KnowInherit 85/15, Thanh toán VietQR, Mobile Companion, Dashboard). Lược bỏ BoardGame, Pet, Social/WebRTC, Discord Activity, Pomodoro, các vật thể phụ và script tạm.
 
 ---

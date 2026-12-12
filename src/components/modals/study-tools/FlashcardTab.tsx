@@ -321,7 +321,7 @@ Trả về dạng JSON array hợp lệ, KHÔNG thêm bất kỳ văn bản nào
             <Layers className="w-8 h-8 mb-2 text-[#E0562D]" />
             <span className="font-bold text-slate-800 text-sm mb-1">Chưa có thẻ ghi nhớ</span>
             <span className="text-slate-500 max-w-sm">
-              Nhấn "Trích xuất thẻ" để tạo 6-8 thẻ ôn ngắt quãng SM-2 hai mặt có công thức toán học.
+              Nhấn &ldquo;Trích xuất thẻ&rdquo; để tạo 6-8 thẻ ôn ngắt quãng SM-2 hai mặt có công thức toán học.
             </span>
           </div>
         )}

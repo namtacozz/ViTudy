@@ -209,17 +209,17 @@ export const Minimap = React.memo(function Minimap({ isVisible = true, onClose }
       {/* Viewport Frame (Bounding Box Guarantee: Always within Minimap) */}
       <div
         style={{
-          transform: `translate3d(${rectX}px, ${rectY}px, 0)`,
+          transform: `translate(${rectX}px, ${rectY}px)`,
           width: rectW,
           height: rectH
         }}
-        className="absolute top-0 left-0 border-2 border-cyan-500 bg-cyan-500/15 rounded-[3px] pointer-events-none shadow-[0_0_12px_rgba(6,182,212,0.4)] will-change-transform"
+        className="absolute top-0 left-0 border-2 border-[#E0562D] bg-[#E0562D]/15 rounded-[3px] pointer-events-none shadow-[0_0_10px_rgba(224,86,45,0.28)]"
       >
         {/* Radar Corner Ticks */}
-        <div className="absolute -top-1 -left-1 w-1.5 h-1.5 border-t-2 border-l-2 border-cyan-600" />
-        <div className="absolute -top-1 -right-1 w-1.5 h-1.5 border-t-2 border-r-2 border-cyan-600" />
-        <div className="absolute -bottom-1 -left-1 w-1.5 h-1.5 border-b-2 border-l-2 border-cyan-600" />
-        <div className="absolute -bottom-1 -right-1 w-1.5 h-1.5 border-b-2 border-r-2 border-cyan-600" />
+        <div className="absolute -top-1 -left-1 w-1.5 h-1.5 border-t-2 border-l-2 border-[#c9451e]" />
+        <div className="absolute -top-1 -right-1 w-1.5 h-1.5 border-t-2 border-r-2 border-[#c9451e]" />
+        <div className="absolute -bottom-1 -left-1 w-1.5 h-1.5 border-b-2 border-l-2 border-[#c9451e]" />
+        <div className="absolute -bottom-1 -right-1 w-1.5 h-1.5 border-b-2 border-r-2 border-[#c9451e]" />
       </div>
 
       <div className="absolute bottom-1.5 left-2 text-[9.5px] font-mono font-bold text-slate-700 pointer-events-none tracking-wider select-none">

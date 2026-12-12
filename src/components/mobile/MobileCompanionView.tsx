@@ -312,7 +312,7 @@ export function MobileCompanionView({ onSwitchToCanvas }: MobileCompanionViewPro
             </div>
             {quizQuestions.length === 0 ? (
               <div className="bg-white border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500">
-                Nhấn "Tạo đề" để sinh nhanh 5 câu hỏi trắc nghiệm miễn phí.
+                Nhấn &ldquo;Tạo đề&rdquo; để sinh nhanh 5 câu hỏi trắc nghiệm miễn phí.
               </div>
             ) : (
               <div className="space-y-3">

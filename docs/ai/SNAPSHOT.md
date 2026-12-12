@@ -1,6 +1,6 @@
 # SNAPSHOT.md — Bản Tiêu Hóa Dự Án Toàn Diện ViTudy
 
-> **Commit Hash:** `Current Working Tree (MVP Core)` | **Ngày cập nhật:** `2026-12-11` | **Tác giả:** Senior Staff Engineer
+> **Commit Hash:** `Current Working Tree (MVP Core)` | **Ngày cập nhật:** `2026-12-12` | **Tác giả:** Senior Staff Engineer
 
 ---
 

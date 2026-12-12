@@ -152,7 +152,7 @@ Yêu cầu: Trả lời tự nhiên, chính xác, súc tích và dễ hiểu.`,
 
         {/* Selected Quote Card */}
         <div className="bg-slate-50 border-l-4 border-slate-800 rounded-r-xl p-3 mb-4 text-xs font-sans leading-relaxed text-slate-800 italic shadow-inner max-h-24 overflow-y-auto">
-          "{selectedText}"
+          &ldquo;{selectedText}&rdquo;
         </div>
 
         {/* Cross-Document Attachment Bar */}

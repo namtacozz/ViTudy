@@ -218,7 +218,7 @@ Trả về dạng JSON array hợp lệ, KHÔNG thêm bất kỳ văn bản nào
             <ListOrdered className="w-8 h-8 mb-2 text-[#E0562D]" />
             <span className="font-bold text-slate-800 text-sm mb-1">Chưa có lộ trình học</span>
             <span className="text-slate-500 max-w-sm">
-              Nhấn "Dựng lộ trình" để lập kế hoạch học tập theo từng chặng và ước tính thời gian ôn tập.
+              Nhấn &ldquo;Dựng lộ trình&rdquo; để lập kế hoạch học tập theo từng chặng và ước tính thời gian ôn tập.
             </span>
           </div>
         )}

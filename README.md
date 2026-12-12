@@ -1,6 +1,6 @@
 # ViTudy
 
-ViTudy là không gian học tập trực quan trên trình duyệt, nơi người học mở sách, tài liệu PDF, ghi chú và giấy nháp trên cùng một mặt bàn thay vì phải chuyển qua lại giữa nhiều cửa sổ hay tab khác nhau.
+ViTudy là không gian bàn học 2.5D trực quan trên trình duyệt, nơi người học mở sách, tài liệu (PDF/DOCX/TXT/URL), ghi chú và đề thi trên cùng một mặt bàn thay vì phải chuyển qua lại giữa nhiều cửa sổ hay tab khác nhau.
 
 Trang chạy thực tế (Live Demo): https://namtacozz.github.io/ViTudy/
 
@@ -9,54 +9,46 @@ Trang chạy thực tế (Live Demo): https://namtacozz.github.io/ViTudy/
 ## Tính năng chính
 
 ### 1. Mặt bàn học vô tận (Infinite Workspace)
-- Di chuyển góc nhìn bằng cách giữ chuột trái kéo mặt bàn hoặc bấm các phím W, A, S, D và 4 phím mũi tên.
-- Phóng to, thu nhỏ mượt mà bằng con lăn chuột với cơ chế gom sự kiện qua requestAnimationFrame và tăng tốc phần cứng GPU, giữ khung hình ổn định 60 fps.
-- Bản đồ thu nhỏ (Minimap) ở góc dưới bên phải hỗ trợ quan sát tổng thể vị trí các tài liệu và nhấp chuột để chuyển nhanh tầm nhìn.
+- Di chuyển góc nhìn bằng cách giữ chuột trái kéo mặt bàn hoặc bấm các phím `W`, `A`, `S`, `D` và 4 phím mũi tên.
+- Phóng to, thu nhỏ mượt mà bằng con lăn chuột hoặc pinch-zoom với cơ chế gom sự kiện qua `requestAnimationFrame`, giữ khung hình ổn định 60 fps.
+- Bản đồ thu nhỏ (Minimap) ở góc dưới bên phải hỗ trợ quan sát tổng thể vị trí các tài liệu và nhấp chuột để chuyển nhanh tầm nhìn (phím `M`).
 
-### 2. Sách và tài liệu mở đôi 2.5D
-- Giao diện sách mở hai trang với bìa da nâu và các thanh nhắc đánh dấu dạng chữ V khuyết (bookmark tabs) bên rìa phải: Tóm tắt, Tập trung đọc, Phóng to toàn màn hình, Tách trang thành tờ rời, Xoay góc tự do và Đổi màu bìa da.
-- Hiệu ứng lật trang 3D uốn cong theo thao tác kéo chuột thực tế, mặt giấy bên dưới được nạp sẵn nội dung trang kế tiếp để triệt tiêu độ trễ hiển thị.
-- Hiển thị công thức toán học, vật lý bằng KaTeX có bộ nhớ đệm cache HTML giúp giảm thời gian xử lý khi cuộn trang.
-- Tách trang tài liệu đang đọc thành tờ giấy đơn rời để đặt cạnh sách và đối chiếu trực tiếp khi làm bài.
+### 2. Sách mở đôi 2.5D & Tờ giấy A4
+- Giao diện sách mở hai trang (`980×640px`) với 5 màu bìa da và 6 thanh đánh dấu dạng chữ V khuyết (bookmark tabs) bên rìa phải: Tóm tắt (STudy), Tập trung đọc (Focus 0°), Phóng to toàn màn hình, Tách trang thành tờ rời, Xoay góc tự do 360°, và Xóa sách.
+- Hiệu ứng lật trang 3D uốn cong theo thao tác kéo chuột thực tế, nạp sẵn trang kế tiếp để triệt tiêu độ trễ hiển thị.
+- Hiển thị công thức toán học, vật lý bằng KaTeX có bộ nhớ đệm HTML (`katexHtmlCache`) giúp giảm thời gian xử lý khi cuộn trang.
+- Tách trang tài liệu đang đọc thành tờ giấy đơn (`PaperSheet`) đặt cạnh sách để đối chiếu hoặc làm đề thi chấm điểm trực tiếp trên bàn.
 
-### 3. Bút vẽ và ghi chú gắn trên tài liệu
-- Công cụ bút mực và bút dạ quang hỗ trợ viết, vẽ trực tiếp trên mặt bàn học hoặc lên bề mặt sách, tờ giấy và giấy ghi chú.
-- Nét mực vẽ trên tài liệu tự động chuyển đổi sang hệ tọa độ cục bộ của tài liệu đó, luôn bám chặt và di chuyển, xoay chuẩn xác theo tài liệu khi kéo thả.
-- Giấy ghi chú nhiều màu sắc, hỗ trợ ghi chú nhanh và nối sợi chỉ đỏ có đinh ghim để đánh dấu mối liên hệ giữa các tài liệu.
+### 3. Bút vẽ, Ghi chú dán & Hỏi đáp Inteline
+- Công cụ bút mực và bút dạ quang hỗ trợ viết, vẽ trực tiếp trên mặt bàn học hoặc lên bề mặt sách, tờ giấy và giấy ghi chú (`Alt + Drag` để pan bàn khi đang cầm bút).
+- Nét mực vẽ trên tài liệu tự động chuyển đổi sang hệ tọa độ cục bộ (`attachedToItemId`), luôn bám chặt và di chuyển, xoay chuẩn xác theo tài liệu.
+- Bôi đen đoạn văn bản bất kỳ trên sách/giấy để gọi **Inteline** hỏi đáp AI từng dòng và ghim thành giấy ghi chú nối chỉ đỏ (SVG đinh ghim kéo thả được).
 
-### 4. Công cụ ôn tập và trắc nghiệm
-- Công cụ STudy trích xuất nội dung văn bản thành bản tóm tắt, thẻ ghi nhớ (flashcard) và bộ câu hỏi trắc nghiệm ôn tập.
-- Thẻ bài thi trắc nghiệm hỗ trợ lật 3D hai mặt: mặt trước làm bài và chấm điểm tức thì, mặt sau xem lại bảng giải thích chi tiết từng câu.
-- Hệ thống flashcard hỗ trợ thuật toán lặp lại ngắt quãng (SuperMemo SM-2) để theo dõi mức độ ghi nhớ theo chu kỳ ngày.
+### 4. Bộ công cụ ôn tập STudy & Trắc nghiệm 3D
+- Công cụ **STudy** tích hợp ngay trên ruột sách/tờ giấy với 4 tab: **Tóm tắt**, **Trắc nghiệm**, **Thẻ ghi nhớ (Flashcard)** và **Lộ trình học**.
+- Hỗ trợ cả chế độ **Non-AI** (TextRank, Cloze Deletion, mẫu định nghĩa, chạy 100% phía client) lẫn **AI thật** qua nhiều cổng cấu hình.
+- Thẻ bài thi trắc nghiệm 3D (`ExamQuizCard`) lật hai mặt: mặt trước làm bài và chấm điểm tức thì, mặt sau xem lại giải thích chi tiết từng câu.
+- Hệ thống Flashcard sử dụng thuật toán lặp lại ngắt quãng (**SuperMemo SM-2**) theo dõi chu kỳ ôn tập.
 
-### 5. Đồng hồ Pomodoro và chuỗi học tập
-- Đồng hồ đếm giờ học tập và khoảng nghỉ ngắn, nghỉ dài theo phương pháp Pomodoro.
-- Ghi nhận chuỗi ngày học tập liên tục (Streak) với biểu tượng ngọn lửa trên thanh công cụ ví tiền.
-- Lưu trữ lịch sử học tập và thống kê thời gian tập trung hàng ngày.
+### 5. Trợ lý AI đa chế độ & BYOK (Bring Your Own Key)
+- Hỗ trợ 4 nguồn AI linh hoạt: **AI Hệ thống** (dùng ViToken), **Google Gemini (BYOK)**, **OpenAI (BYOK)** và **ChatGPT OAuth cá nhân** (PKCE).
+- Khóa API cá nhân được lưu trữ cục bộ tại `localStorage` của trình duyệt người dùng, không lưu lên máy chủ.
 
-### 6. Trợ lý học tập và chế độ BYOK (Bring Your Own Key)
-- Tích hợp công cụ giải đáp học tập ngay trong giao diện bàn học.
-- Cho phép người dùng nhập API key cá nhân (OpenAI, Anthropic Claude, Google Gemini) trực tiếp trên trình duyệt. Khóa API được mã hóa và lưu trữ cục bộ tại localStorage của người dùng, không gửi qua máy chủ trung gian.
-
-### 7. Chợ tài liệu và nạp ViToken
-- Người học có thể chia sẻ tài liệu tự biên soạn lên Chợ hoặc tải tài liệu của người khác về mặt bàn bằng ViToken.
-- Nạp ViToken tự động qua mã VietQR sử dụng cổng thanh toán SePay.
-- Chế độ kiểm thử đồ án cung cấp nút nạp thử nghiệm 50 ViToken (0đ) để giảng viên và người đánh giá trải nghiệm đầy đủ các tính năng mà không cần thanh toán thật.
-
-### 8. Học nhóm và tích hợp Discord Activity
-- Tạo phòng học nhóm bằng liên kết mời bạn bè, đồng bộ góc nhìn và con trỏ chuột thời gian thực qua Supabase Realtime.
-- Sẵn sàng khởi chạy dưới dạng Discord Activity trong các kênh thoại thông qua Discord Embedded App SDK.
+### 6. Chợ tài liệu KnowInherit (85/15) & Nạp ViToken
+- Người học có thể xuất bản tài liệu tự biên soạn lên Chợ **KnowInherit** với 4 khung giá chuẩn (5 / 15 / 30 / 50 ViToken), chia doanh thu tự động 85% tác giả / 15% nền tảng qua RPC nguyên tử `process_know_inherit_purchase`.
+- Nạp ViToken qua mã **VietQR** (MBBank) với 4 gói nạp (20V / 50V / 100V / 300V) và xử lý giao dịch tự động qua Webhook SePay.
+- **Chế độ kiểm thử đồ án (dành cho giảng viên / người đánh giá):** Trong hộp thoại Nạp ViToken có nút **Nạp thử 50 V (0đ)** và ở màn hình QR có nút mô phỏng thanh toán thành công tức thì. Các nút kiểm thử này tự động hiển thị khi chạy ở `localhost`, hoặc khi mở Live Demo kèm tham số `?dev=true`:
+  `https://namtacozz.github.io/ViTudy/?dev=true`
 
 ---
 
 ## Công nghệ sử dụng
 
-- Giao diện: Next.js 15 (App Router, Static Export), React 19, TypeScript, Tailwind CSS, Lucide Icons, KaTeX.
-- Dữ liệu và xác thực: Supabase (Auth PKCE, PostgreSQL RLS, Realtime Broadcast, Storage).
-- Lưu trữ cục bộ: IndexedDB (idb) và localStorage hỗ trợ chế độ khách trải nghiệm offline trước khi đăng nhập.
-- Thanh toán: VietQR và Webhook SePay.
-- Nền tảng nhúng: Discord Embedded App SDK.
-- Kiểm thử: Vitest (14 test suites, 34 unit và component tests).
+- **Giao diện:** Next.js 15 (App Router, Static Export), React 19, TypeScript, Tailwind CSS, Framer Motion, Lucide Icons, KaTeX.
+- **Dữ liệu và xác thực:** Supabase (Auth PKCE, PostgreSQL RLS, `pgvector`, Storage).
+- **Lưu trữ cục bộ & Offline:** IndexedDB (`idb`) và `localStorage` hỗ trợ chế độ khách trải nghiệm trước khi đăng nhập.
+- **Thanh toán:** VietQR và Webhook SePay.
+- **Kiểm thử:** Vitest (**25 test files, 86 unit & component tests**).
 
 ---
 
@@ -64,7 +56,7 @@ Trang chạy thực tế (Live Demo): https://namtacozz.github.io/ViTudy/
 
 ### Yêu cầu hệ thống
 - Node.js phiên bản 20 trở lên.
-- pnpm (phiên bản 9 hoặc 10).
+- pnpm (phiên bản 9 trở lên).
 
 ### Các bước cài đặt
 
@@ -93,9 +85,12 @@ pnpm dev
 ```
 Mở trình duyệt tại địa chỉ `http://localhost:3000` để xem ứng dụng.
 
-5. Chạy kiểm thử tự động:
+5. Chạy kiểm thử tự động & kiểm tra chất lượng:
 ```bash
 pnpm test
+pnpm run lint
+pnpm exec tsc --noEmit
+pnpm run docs:check
 ```
 
 6. Đóng gói bản tĩnh cho GitHub Pages:

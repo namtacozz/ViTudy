@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-12 18:45 — main (Rà Soát & Khắc Phục Toàn Diện Trước Khi Trình Giảng Viên)
+- Task: Kiểm toán và xử lý toàn bộ lỗi liên kết chết, ESLint, màu thương hiệu, Zero-Emoji Policy, nút nạp thử đồ án và đồng bộ tài liệu trước khi đưa giảng viên xem.
+- Changed:
+  - `src/components/modals/KnowInheritPublishModal.tsx`: Thay liên kết chết `/terms` bằng nút inline mở tóm tắt điều khoản chia sẻ tri thức (85/15).
+  - `src/components/canvas/Minimap.tsx`: Đổi khung viewport từ cyan/`translate3d`/`will-change-transform` sang Cam ViT `#E0562D` và `translate(...)`.
+  - `src/components/objects/PaperSheet.tsx`: Gỡ emoji Unicode (`📌`, `👉`) khi trích xuất nhanh flashcard; di chuyển early return `ExamQuizCard` xuống sau các React Hooks để đạt chuẩn `react-hooks/rules-of-hooks`.
+  - `src/components/payment/TopUpModal.tsx`: Tăng kích thước nút đóng `X` lên `w-11 h-11` (44px); nâng nút nạp thử đồ án lên `50 V` và hỗ trợ hiển thị qua `?dev=true` / `?demo=true` trên Live Demo.
+  - `public/manifest.json`: Sửa chính tả `"học thức"` → `"học tập"`.
+  - `.eslintrc.json` & `package.json`: Cài `eslint@^8.57.1` + `eslint-config-next@15.1.7` và sửa các lỗi `react/no-unescaped-entities` ở `MobileCompanionView.tsx`, `IntelineModal.tsx`, `FlashcardTab.tsx`, `QuizTab.tsx`, `RoadmapTab.tsx`, `SummaryTab.tsx`.
+  - `README.md` & `docs/ai/08_FEATURE_STATUS.md`: Loại bỏ các mục ngoài MVP (Pomodoro, Discord Activity, Realtime Multiplayer), cập nhật số lượng test (`25 files, 86 tests`) và hướng dẫn `?dev=true`.
+- Verified by: `pnpm run lint` (0 errors), `pnpm exec tsc --noEmit` (0 errors), `pnpm test` (25/25 files, 86/86 tests), `pnpm run docs:check` (OK), `pnpm run build` (12/12 static pages).
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-11 19:45 — main (Làm Sạch Chợ Tài Liệu & Chuẩn Hóa 16 Tài Liệu Thật Phủ 8 Lĩnh Vực)
 - Task: Loại bỏ hoàn toàn bản ghi Board Game, tài liệu rỗng và bản trùng lặp khỏi Chợ tài liệu KnowInherit; chuẩn hóa kho 16 tài liệu học thuật đầy đủ phủ 8 lĩnh vực MVP.
 - Changed:
