@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-12 19:00 — main (Cải Tiến Bố Cục & Typography Trang Chủ HomePage)
+- Task: Tái cấu trúc Trang chủ (`HomePage.tsx`) theo Phương án A để triệt tiêu khoảng trống chết ở nửa dưới màn hình `100vh`, tăng cỡ chữ dễ đọc, đảo trọng tâm Hero sang "Tiếp tục học", chuyển mặc định "Mở lại gần đây" sang Lưới thẻ có mini-preview và thêm dải "Khám phá Chợ tài liệu" KnowInherit.
+- Changed:
+  - `src/components/home/HomePage.tsx`: Đổi `viewMode` mặc định sang `'grid'` với thẻ có khung mini-preview 2.5D gom gọn tên + số liệu + thời gian; thêm dải 4 thẻ Chợ KnowInherit nổi bật ở tầng dưới; thêm lời chào cỡ lớn `text-xl`, nâng cỡ chữ chung (`13–14px`), thêm phím tắt `Ctrl+K`/`Cmd+K`, sửa badge `Ctrl K` không gãy dòng và thêm khối "Tổng quan của bạn" ở Sidebar.
+- Verified by: `pnpm run lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm run docs:check`, và kiểm tra thị giác bằng trình duyệt thực tế (`1440x900`).
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-12 18:45 — main (Rà Soát & Khắc Phục Toàn Diện Trước Khi Trình Giảng Viên)
 - Task: Kiểm toán và xử lý toàn bộ lỗi liên kết chết, ESLint, màu thương hiệu, Zero-Emoji Policy, nút nạp thử đồ án và đồng bộ tài liệu trước khi đưa giảng viên xem.
 - Changed:

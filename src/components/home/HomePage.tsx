@@ -42,6 +42,7 @@ import { getAssetPath } from '@/lib/assets';
 import { StudySpace } from '@/types/studyspace';
 import { formatRelativeTimeVN } from '@/lib/dateVN';
 import { EmptyState } from '@/components/common/EmptyState';
+import { INITIAL_MARKET_ITEMS } from '@/data/marketMockData';
 
 interface HomePageProps {
   onEnterDesk: (spaceId?: string) => void;
@@ -117,12 +118,25 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
   const [showAllSpaces, setShowAllSpaces] = useState(false);
   const [activeNav, setActiveNav] = useState<'home' | 'my_desks' | 'starred'>('home');
   const [ownershipTab, setOwnershipTab] = useState<'mine' | 'shared'>('mine');
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [menuOpenSpaceId, setMenuOpenSpaceId] = useState<string | null>(null);
   const [editingSpaceId, setEditingSpaceId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState<string>('');
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Phím tắt Ctrl+K / Cmd+K focus ô tìm kiếm
+  useEffect(() => {
+    const handleSearchShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleSearchShortcut);
+    return () => window.removeEventListener('keydown', handleSearchShortcut);
+  }, []);
 
   // Close profile dropdown and row menu on outside click
   useEffect(() => {
@@ -154,10 +168,12 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
     (name: string) => `Ngần ngại gì mà không bắt đầu cơ chứ đúng không ${name}.`,
   ], []);
 
-  const randomQuote = useMemo(() => {
-    const fn = MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
-    return fn(shortName);
-  }, [shortName, MOTIVATIONAL_QUOTES]);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  useEffect(() => {
+    setQuoteIndex(Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length));
+  }, [MOTIVATIONAL_QUOTES.length]);
+
+  const randomQuote = MOTIVATIONAL_QUOTES[quoteIndex](shortName);
 
   // Handle streak claim
   const handleClaimStreak = () => {
@@ -229,6 +245,14 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
   const displayedSpaces = showAllSpaces ? filteredSpaces : filteredSpaces.slice(0, 6);
   const latestSpace = validSpaces[0] || null;
   const starredSpaces = useMemo(() => validSpaces.filter((s) => s.starred), [validSpaces]);
+  const totalItemsCount = useMemo(
+    () => validSpaces.reduce((acc, s) => acc + (s.items?.length || 0), 0),
+    [validSpaces]
+  );
+  const featuredMarketItems = useMemo(
+    () => [...INITIAL_MARKET_ITEMS].sort((a, b) => b.aiScore - a.aiScore).slice(0, 4),
+    []
+  );
 
   const handleSignOut = async () => {
     setIsProfileDropdownOpen(false);
@@ -290,27 +314,28 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
           </div>
 
           {/* Search Input with Ctrl+K Hint */}
-          <div className="relative mb-3.5">
-            <div className="flex items-center gap-2 bg-[#f3eee8] border border-stone-200/90 rounded-xl px-2.5 py-1.5 text-xs text-stone-800 focus-within:border-stone-400 focus-within:bg-white transition-all shadow-2xs">
-              <Search className="w-3.5 h-3.5 text-stone-500 flex-shrink-0 stroke-[2.2]" />
+          <div className="relative mb-4">
+            <div className="flex items-center gap-2 bg-[#f3eee8] border border-stone-200/90 rounded-xl px-2.5 py-2 text-[13px] text-stone-800 focus-within:border-stone-400 focus-within:bg-white transition-all shadow-2xs">
+              <Search className="w-4 h-4 text-stone-500 flex-shrink-0 stroke-[2.2]" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
                 placeholder="Tìm bàn học, tài liệu..."
-                className="w-full bg-transparent placeholder:text-stone-400 text-stone-800 focus:outline-none text-xs"
+                className="w-full min-w-0 bg-transparent placeholder:text-stone-400 text-stone-800 focus:outline-none text-[13px]"
               />
-              <kbd className="hidden sm:inline-block text-[9.5px] text-stone-400 bg-stone-200/80 px-1 py-0.5 rounded font-mono">
+              <kbd className="hidden sm:inline-flex items-center whitespace-nowrap shrink-0 text-[10px] text-stone-500 bg-stone-200/80 px-1.5 py-0.5 rounded font-mono">
                 Ctrl K
               </kbd>
             </div>
           </div>
 
           {/* Navigation Links with Slim Clean Icons */}
-          <nav className="space-y-1 text-xs font-semibold">
+          <nav className="space-y-1 text-[13.5px] font-semibold">
             <button
               onClick={() => setActiveNav('home')}
-              className={`w-full text-left px-3 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2.5 ${
+              className={`w-full text-left px-3 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2.5 ${
                 activeNav === 'home'
                   ? 'bg-[#eee8df] text-stone-900 font-bold shadow-2xs'
                   : 'text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7]'
@@ -325,7 +350,7 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                 setActiveNav('my_desks');
                 onEnterDesk();
               }}
-              className={`w-full text-left px-3 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2.5 ${
+              className={`w-full text-left px-3 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2.5 ${
                 activeNav === 'my_desks'
                   ? 'bg-[#eee8df] text-stone-900 font-bold shadow-2xs'
                   : 'text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7]'
@@ -337,7 +362,7 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
 
             <button
               onClick={() => setActiveNav('starred')}
-              className={`w-full text-left px-3 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2.5 ${
+              className={`w-full text-left px-3 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2.5 ${
                 activeNav === 'starred'
                   ? 'bg-[#eee8df] text-stone-900 font-bold shadow-2xs'
                   : 'text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7]'
@@ -349,7 +374,7 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
 
             <button
               onClick={() => setIsMarketOpen(true)}
-              className="w-full text-left px-3 py-2 rounded-xl text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7] transition-all cursor-pointer flex items-center gap-2.5"
+              className="w-full text-left px-3 py-2.5 rounded-xl text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7] transition-all cursor-pointer flex items-center gap-2.5"
             >
               <Store className="w-4 h-4 text-stone-500" />
               <span>Chợ tài liệu</span>
@@ -357,12 +382,37 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
 
             <Link
               href="/dashboard"
-              className="w-full px-3 py-2 rounded-xl text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7] transition-all flex items-center gap-2.5"
+              className="w-full px-3 py-2.5 rounded-xl text-stone-700 hover:text-stone-900 hover:bg-[#f3eee7] transition-all flex items-center gap-2.5"
             >
               <CalendarCheck className="w-4 h-4 text-stone-500" />
               <span>Nhật ký học</span>
             </Link>
           </nav>
+
+          {/* Tổng quan nhanh ở khoảng giữa Sidebar */}
+          <div className="mt-5 pt-4 border-t border-stone-200/70 space-y-2.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-1">
+              Tổng quan của bạn
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-white/80 border border-stone-200/80 rounded-xl px-2.5 py-2">
+                <div className="text-base font-bold text-stone-900 leading-tight">{validSpaces.length}</div>
+                <div className="text-[11px] text-stone-500">bàn học</div>
+              </div>
+              <div className="bg-white/80 border border-stone-200/80 rounded-xl px-2.5 py-2">
+                <div className="text-base font-bold text-stone-900 leading-tight">{totalItemsCount}</div>
+                <div className="text-[11px] text-stone-500">tài liệu</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleSelectTemplate('blank')}
+              className="w-full px-3 py-2 bg-white border border-stone-200/90 hover:border-[#E0562D] hover:text-[#E0562D] text-stone-700 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tạo bàn học mới</span>
+            </button>
+          </div>
         </div>
 
         {/* Sidebar Bottom: Sleek Balance Chip & Help Link */}
@@ -568,25 +618,25 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
         </div>
 
         {/* Desktop Top Header Bar: Clean Single Header */}
-        <header className="hidden md:flex py-1.5 mb-2.5 border-b border-[#ece7e1] items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-stone-500 uppercase tracking-wider font-mono">
-              Không gian học tập cá nhân
-            </span>
+        <header className="hidden md:flex py-1.5 mb-3.5 border-b border-[#ece7e1] items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-xl font-bold text-stone-900 tracking-tight leading-tight truncate">
+              Chào {shortName}, sẵn sàng ôn tập nhé
+            </h1>
           </div>
 
           {/* Right Actions: Daily Goal + Streak + Miro Avatar Dropdown */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             {/* 1. Daily Goal Widget */}
             <div 
               onClick={() => {
                 onEnterDesk();
               }}
               title="Bắt đầu học ngay."
-              className="hidden sm:flex items-center gap-2 bg-white border border-stone-200/90 hover:border-[#E0562D] px-2.5 py-1 rounded-full shadow-2xs transition-all cursor-pointer group active:scale-98 select-none"
+              className="hidden sm:flex items-center gap-2 bg-white border border-stone-200/90 hover:border-[#E0562D] px-3 py-1.5 rounded-full shadow-2xs transition-all cursor-pointer group active:scale-98 select-none"
             >
               <Target className="w-3.5 h-3.5 text-[#B8431A]" />
-              <span className="text-xs font-semibold text-stone-700">
+              <span className="text-[13px] font-semibold text-stone-700">
                 Mục tiêu: <strong className="text-stone-900 font-bold">1/4</strong>
               </span>
               <div className="w-10 h-1.5 bg-stone-100 rounded-full overflow-hidden">
@@ -599,16 +649,16 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
               type="button"
               onClick={handleClaimStreak}
               title={isClaimedToday ? "Đã điểm danh nhận ViToken hôm nay" : "Nhấp để điểm danh nhận +2 ViToken"}
-              className={`px-3 py-1 rounded-full text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-98 select-none ${
+              className={`px-3 py-1.5 rounded-full text-[13px] font-semibold shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-98 select-none ${
                 isClaimedToday 
                   ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
                   : 'bg-white border border-stone-200/90 text-stone-800 hover:border-[#E0562D]'
               }`}
             >
               {isClaimedToday ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 stroke-[2.4]" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 stroke-[2.4]" />
               ) : (
-                <Flame className="w-3.5 h-3.5 text-[#E0562D] fill-[#E0562D]" />
+                <Flame className="w-4 h-4 text-[#E0562D] fill-[#E0562D]" />
               )}
               <span>Chuỗi {streakDays || 1} ngày · {isClaimedToday ? 'Đã điểm danh' : 'Điểm danh'}</span>
             </button>
@@ -621,7 +671,7 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                   onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
                   title={`Tài khoản (${userName})`}
                   aria-label="Menu tài khoản"
-                  className="w-8 h-8 rounded-full border border-stone-300 hover:border-[#E0562D] bg-white shadow-2xs overflow-hidden flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                  className="w-9 h-9 rounded-full border border-stone-300 hover:border-[#E0562D] bg-white shadow-2xs overflow-hidden flex items-center justify-center transition-all cursor-pointer active:scale-95"
                 >
                   {profile?.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -710,121 +760,134 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
 
         {/* Feedback alert */}
         {claimFeedback && (
-          <div className="mb-2 p-2 rounded-xl bg-orange-50 border border-orange-200 text-xs font-semibold text-[#B8431A] flex items-center justify-between animate-fade-in shadow-xs flex-shrink-0">
+          <div className="mb-2.5 p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-semibold text-[#B8431A] flex items-center justify-between animate-fade-in shadow-xs flex-shrink-0">
             <span>{claimFeedback}</span>
-            <button onClick={() => setClaimFeedback(null)} className="text-stone-400 hover:text-stone-600 font-bold px-1.5">✕</button>
+            <button
+              type="button"
+              onClick={() => setClaimFeedback(null)}
+              aria-label="Đóng thông báo"
+              className="text-stone-400 hover:text-stone-600 p-1 rounded cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
-        {/* Top Cockpit Section: [Quote] [Thẻ tiếp tục học] [Tạo bàn trống mới] */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3 flex-shrink-0">
-          {/* Card 1: Câu quote random tạo động lực (Bên trái) */}
-          <div className="md:col-span-5 bg-gradient-to-br from-white via-orange-50/25 to-amber-50/35 border border-stone-200/90 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="w-2 h-2 rounded-full bg-[#E0562D]" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8431A]">Động lực mỗi ngày</span>
-              </div>
-              <h1 className="text-base md:text-lg font-serif font-semibold text-stone-900 leading-snug tracking-tight">
-                “{randomQuote}”
-              </h1>
-            </div>
-            <div className="text-[11px] text-stone-600 mt-3 flex items-center justify-between pt-2 border-t border-stone-100">
-              <span>Không gian học tập ViTudy</span>
-              <span className="text-stone-500 font-medium">Sẵn sàng bứt phá</span>
-            </div>
-          </div>
-
-          {/* Card 2: Tiếp tục bàn học mới đây nhất (Bên phải - Thẻ 1) */}
-          <div className="md:col-span-4 bg-white border border-stone-200/90 hover:border-[#E0562D]/60 rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all">
+        {/* Top Cockpit Section: [Tiếp tục học (Tâm điểm)] [Động lực] [Tạo bàn trống] */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 mb-4 flex-shrink-0">
+          {/* Card 1: Tiếp tục bàn học mới đây nhất (Trọng tâm chính - 5/12) */}
+          <div className="md:col-span-5 bg-white border border-stone-200/90 hover:border-[#E0562D]/70 rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all">
             {latestSpace ? (
               <>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8431A] bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A3412] bg-[#FFF7ED] px-2 py-0.5 rounded-md border border-[#FFEDD5]">
                       Tiếp tục học
                     </span>
-                    <span className="text-[10px] text-stone-600">
+                    <span className="text-xs text-stone-500">
                       {getRecentTimeString(latestSpace)}
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-stone-900 truncate mt-1">
+                  <h2 className="text-lg font-bold text-stone-900 truncate mt-1">
                     {latestSpace.name.replace(/\(Demo\)/i, '').trim()}
-                  </h3>
-                  <p className="text-[11px] text-stone-600 mt-1 truncate">
+                  </h2>
+                  <p className="text-[13px] text-stone-600 font-medium mt-0.5 truncate">
                     {getSpaceSummary(latestSpace)}
                   </p>
+                  {latestSpace.items && latestSpace.items.length > 0 && (
+                    <p className="text-xs text-stone-500 truncate mt-1">
+                      Đang mở: {latestSpace.items.slice(0, 2).map((it) => it.title || 'Tài liệu').join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleOpenSpace(latestSpace.id)}
-                  className="w-full mt-3 px-3 py-2 bg-[#E0562D] hover:bg-[#c9451e] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                  className="w-full mt-3 px-4 py-2.5 bg-[#E0562D] hover:bg-[#c9451e] text-white text-[13px] font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <span>Vào bàn học</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
                 <div>
                   <div className="flex items-center gap-1.5 mb-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-stone-600 bg-stone-100 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md">
                       Bàn học gần đây
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-stone-700 mt-1">
+                  <h2 className="text-lg font-bold text-stone-800 mt-1">
                     Chưa có bàn học gần đây
-                  </h3>
-                  <p className="text-[11px] text-stone-600 mt-1">
+                  </h2>
+                  <p className="text-[13px] text-stone-600 mt-1">
                     Bàn học bạn mở sẽ tự động xuất hiện tại đây
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSelectTemplate('blank')}
-                  className="w-full mt-3 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="w-full mt-3 px-4 py-2.5 bg-[#E0562D] hover:bg-[#c9451e] text-white text-[13px] font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <span>Mở bàn học đầu tiên</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </>
             )}
           </div>
 
-          {/* Card 3: Bàn học trống (Bên phải - Thẻ 2) */}
+          {/* Card 2: Động lực mỗi ngày (4/12) */}
+          <div className="md:col-span-4 bg-gradient-to-br from-white via-orange-50/25 to-amber-50/35 border border-stone-200/90 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#E0562D]" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A3412]">Động lực mỗi ngày</span>
+              </div>
+              <p className="text-base md:text-[17px] font-serif font-semibold text-stone-900 leading-snug tracking-tight">
+                &ldquo;{randomQuote}&rdquo;
+              </p>
+            </div>
+            <div className="text-xs text-stone-500 mt-3 flex items-center justify-between pt-2.5 border-t border-stone-200/60">
+              <span>Bàn học 2.5D ViTudy</span>
+              <span className="text-stone-600 font-semibold">Sẵn sàng bứt phá</span>
+            </div>
+          </div>
+
+          {/* Card 3: Bàn học trống (3/12) */}
           <div
             onClick={() => handleSelectTemplate('blank')}
             className="md:col-span-3 bg-white border border-dashed border-stone-300 hover:border-[#E0562D] hover:bg-orange-50/20 rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all cursor-pointer group"
           >
             <div>
-              <div className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-[#E0562D] group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-xl bg-[#FFF7ED] border border-[#FFEDD5] flex items-center justify-center text-[#E0562D] group-hover:scale-105 transition-transform">
                 <Plus className="w-4 h-4 stroke-[2.5]" />
               </div>
-              <h3 className="text-sm font-bold text-stone-900 group-hover:text-[#B8431A] mt-2.5">
+              <h3 className="text-[15px] font-bold text-stone-900 group-hover:text-[#9A3412] mt-2.5">
                 Bàn học trống
               </h3>
-              <p className="text-[11px] text-stone-600 mt-1">
-                Không gian mở tự do kéo thả tài liệu
+              <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                Kéo thả PDF, DOCX hoặc ghi chú tự do
               </p>
             </div>
-            <div className="mt-3 flex items-center justify-between text-xs font-bold text-[#E0562D] group-hover:underline">
+            <div className="mt-3 flex items-center justify-between text-[13px] font-bold text-[#E0562D] group-hover:underline">
               <span>Tạo bàn mới</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </div>
           </div>
         </div>
 
-        {/* Section 3: Recent Desks Table with Tabs & View Toggle (Fixed Inner Scroll) */}
+        {/* Section 3: Recent Desks (Grid Visual Cards mặc định + List Mode) */}
         <section className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {/* Controls Bar: Tabs [Của tôi | Được chia sẻ] + View Mode [List | Grid] + Show All */}
-          <div className="flex items-center justify-between mb-2 flex-shrink-0">
+          {/* Controls Bar: Tabs [Của tôi | Được chia sẻ] + View Mode [Grid | List] + Show All */}
+          <div className="flex items-center justify-between mb-2.5 flex-shrink-0">
             <div className="flex items-center gap-3">
-              <h2 className="text-xs md:text-sm font-bold text-stone-900">Mở lại gần đây</h2>
+              <h2 className="text-[15px] font-bold text-stone-900">Mở lại gần đây</h2>
               {/* Ownership Tabs */}
               <div className="flex items-center bg-stone-200/80 p-0.5 rounded-lg text-xs font-semibold text-stone-700">
                 <button
                   type="button"
                   onClick={() => setOwnershipTab('mine')}
-                  className={`px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                     ownershipTab === 'mine'
                       ? 'bg-white text-stone-900 font-bold shadow-2xs'
                       : 'hover:text-stone-900'
@@ -835,7 +898,7 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                 <button
                   type="button"
                   onClick={() => setOwnershipTab('shared')}
-                  className={`px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                     ownershipTab === 'shared'
                       ? 'bg-white text-stone-900 font-bold shadow-2xs'
                       : 'hover:text-stone-900'
@@ -852,14 +915,14 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                   <button
                     type="button"
                     onClick={() => setSelectedSpaceIds([])}
-                    className="px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-600 hover:bg-stone-200/70 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-200/70 transition-colors cursor-pointer"
                   >
                     Bỏ chọn
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsBatchDeleteModalOpen(true)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-2xs"
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-2xs"
                   >
                     Xóa đã chọn ({selectedSpaceIds.length})
                   </button>
@@ -869,23 +932,23 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
               <div className="flex items-center bg-stone-200/80 p-0.5 rounded-lg text-xs text-stone-700">
                 <button
                   type="button"
-                  onClick={() => setViewMode('list')}
-                  title="Chế độ danh sách"
-                  className={`p-1 rounded-md transition-all cursor-pointer ${
-                    viewMode === 'list' ? 'bg-white text-[#E0562D] shadow-2xs' : 'hover:text-stone-900'
-                  }`}
-                >
-                  <List className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
                   onClick={() => setViewMode('grid')}
                   title="Chế độ lưới"
-                  className={`p-1 rounded-md transition-all cursor-pointer ${
+                  className={`p-1.5 rounded-md transition-all cursor-pointer ${
                     viewMode === 'grid' ? 'bg-white text-[#E0562D] shadow-2xs' : 'hover:text-stone-900'
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  title="Chế độ danh sách"
+                  className={`p-1.5 rounded-md transition-all cursor-pointer ${
+                    viewMode === 'list' ? 'bg-white text-[#E0562D] shadow-2xs' : 'hover:text-stone-900'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -893,7 +956,7 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                 <button
                   type="button"
                   onClick={() => setShowAllSpaces(!showAllSpaces)}
-                  className="text-xs font-bold text-[#B8431A] hover:text-[#9A3412] hover:underline cursor-pointer ml-1"
+                  className="text-xs font-bold text-[#9A3412] hover:underline cursor-pointer ml-1"
                 >
                   {showAllSpaces ? 'Thu gọn' : 'Xem tất cả'}
                 </button>
@@ -901,59 +964,85 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
             </div>
           </div>
 
-          {/* Table Container với vùng cuộn độc lập */}
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white border border-stone-200/90 rounded-2xl p-2.5 shadow-2xs">
-            {viewMode === 'list' ? (
-              <>
-                {/* Table Header */}
-                <div className="grid grid-cols-12 text-xs font-semibold text-stone-600 pb-2 border-b border-stone-200 px-3 flex-shrink-0">
-                  <div className="col-span-6">Tên bàn học</div>
-                  <div className="col-span-3 text-left">Tài liệu & ghi chú</div>
-                  <div className="col-span-3 text-right pr-2">Mở lần cuối</div>
+          {/* Vùng hiển thị danh sách bàn học - Cuộn độc lập */}
+          {viewMode === 'grid' ? (
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-0.5">
+              {displayedSpaces.length === 0 ? (
+                <div className="bg-white border border-stone-200/90 rounded-2xl p-6">
+                  <EmptyState
+                    title={
+                      activeNav === 'starred'
+                        ? 'Chưa có bàn học nào được gắn dấu sao'
+                        : searchFilter
+                        ? 'Không tìm thấy bàn học phù hợp'
+                        : 'Chưa có bàn học nào'
+                    }
+                    description={
+                      activeNav === 'starred'
+                        ? 'Nhấp vào biểu tượng ngôi sao ở bàn học để ghim.'
+                        : searchFilter
+                        ? 'Hãy thử tìm kiếm với từ khóa khác.'
+                        : 'Tạo bàn học đầu tiên để bắt đầu học tập và sắp xếp tài liệu.'
+                    }
+                    action={
+                      activeNav === 'starred'
+                        ? { label: 'Xem tất cả bàn học', onClick: () => setActiveNav('my_desks') }
+                        : searchFilter
+                        ? undefined
+                        : { label: 'Tạo bàn học trống', onClick: () => handleSelectTemplate('blank') }
+                    }
+                  />
                 </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pb-1">
+                  {displayedSpaces.map((space) => {
+                    const cleanSpaceName = space.name.replace(/\(Demo\)/i, '').trim();
+                    const isDemo = space.name.includes('(Demo)');
+                    const isEditing = editingSpaceId === space.id;
+                    const booksCount = space.items?.filter(i => i.type === 'book').length || 0;
+                    const papersCount = space.items?.filter(i => i.type === 'paper').length || 0;
+                    const notesCount = space.items?.filter(i => i.type === 'sticky_note').length || 0;
 
-                {/* Table Rows - Cuộn độc lập không ảnh hưởng trang */}
-                <div className="flex-1 overflow-y-auto divide-y divide-stone-100 pr-1 no-scrollbar">
-                  {displayedSpaces.length === 0 ? (
-                    <div className="py-8">
-                      <EmptyState
-                        title={
-                          activeNav === 'starred'
-                            ? 'Chưa có bàn học nào được gắn dấu sao'
-                            : searchFilter
-                            ? 'Không tìm thấy bàn học phù hợp'
-                            : 'Chưa có bàn học nào'
-                        }
-                        description={
-                          activeNav === 'starred'
-                            ? 'Nhấp vào biểu tượng ngôi sao ở bàn học để ghim.'
-                            : searchFilter
-                            ? 'Hãy thử tìm kiếm với từ khóa khác.'
-                            : 'Tạo bàn học đầu tiên để bắt đầu học tập và sắp xếp tài liệu.'
-                        }
-                        action={
-                          activeNav === 'starred'
-                            ? { label: 'Xem tất cả bàn học', onClick: () => setActiveNav('my_desks') }
-                            : searchFilter
-                            ? undefined
-                            : { label: 'Tạo bàn học trống', onClick: () => handleSelectTemplate('blank') }
-                        }
-                      />
-                    </div>
-                  ) : (
-                    displayedSpaces.map((space, idx) => {
-                      const cleanSpaceName = space.name.replace(/\(Demo\)/i, '').trim();
-                      const isDemo = space.name.includes('(Demo)');
-                      const isEditing = editingSpaceId === space.id;
+                    return (
+                      <div
+                        key={space.id}
+                        onClick={() => !isEditing && handleOpenSpace(space.id)}
+                        className="bg-white border border-stone-200/90 hover:border-[#E0562D] rounded-2xl p-3.5 shadow-2xs transition-all cursor-pointer group flex flex-col justify-between relative"
+                      >
+                        {/* Mini-Preview bàn học 2.5D */}
+                        <div className="h-20 rounded-xl bg-[#f7f4ef] border border-stone-200/70 px-3 py-2 mb-3 relative flex items-center justify-between overflow-hidden">
+                          <div className="flex items-center gap-2">
+                            {Array.from({ length: Math.min(2, booksCount) }).map((_, bIdx) => (
+                              <div
+                                key={`b-${bIdx}`}
+                                className="w-11 h-8 rounded-xs border border-[#5c3920] bg-white shadow-2xs flex overflow-hidden"
+                              >
+                                <div className="w-1/2 h-full border-r border-stone-200 p-1 space-y-1">
+                                  <div className="h-0.5 w-3/4 bg-stone-300 rounded" />
+                                  <div className="h-0.5 w-full bg-stone-200 rounded" />
+                                </div>
+                                <div className="w-1/2 h-full p-1 space-y-1">
+                                  <div className="h-0.5 w-2/3 bg-stone-300 rounded" />
+                                  <div className="h-0.5 w-full bg-stone-200 rounded" />
+                                </div>
+                              </div>
+                            ))}
+                            {papersCount > 0 && (
+                              <div className="w-6 h-8 rounded-xs border border-stone-300 bg-white shadow-2xs p-1 space-y-1">
+                                <div className="h-0.5 w-full bg-stone-300 rounded" />
+                                <div className="h-0.5 w-3/4 bg-stone-200 rounded" />
+                                <div className="h-0.5 w-full bg-stone-200 rounded" />
+                              </div>
+                            )}
+                            {notesCount > 0 && (
+                              <div className="w-6 h-6 rounded-xs border border-amber-300 bg-[#fef08a] shadow-2xs p-1">
+                                <div className="h-0.5 w-3/4 bg-amber-600/40 rounded" />
+                              </div>
+                            )}
+                          </div>
 
-                      return (
-                        <div
-                          key={space.id}
-                          onClick={() => !isEditing && handleOpenSpace(space.id)}
-                          className="grid grid-cols-12 items-center py-2 px-3 rounded-xl hover:bg-stone-50 transition-colors cursor-pointer group relative"
-                        >
-                          {/* Name & Subtitle */}
-                          <div className="col-span-6 pr-3 flex items-center gap-2.5">
+                          {/* Top-right actions: Checkbox + Star + Menu */}
+                          <div className="flex items-center gap-1 self-start">
                             <input
                               type="checkbox"
                               checked={selectedSpaceIds.includes(space.id)}
@@ -971,77 +1060,10 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                                 toggleStarSpace?.(space.id);
                               }}
                               title={space.starred ? 'Bỏ gắn dấu sao' : 'Gắn dấu sao'}
-                              className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                                space.starred 
-                                  ? 'text-amber-500 hover:text-amber-600' 
-                                  : 'text-stone-300 hover:text-stone-500 opacity-0 group-hover:opacity-100'
-                              }`}
+                              className="p-1 rounded-md hover:bg-white/80 text-stone-400 hover:text-amber-500 cursor-pointer"
                             >
-                              <Star className={`w-3.5 h-3.5 ${space.starred ? 'fill-amber-400' : ''}`} />
+                              <Star className={`w-3.5 h-3.5 ${space.starred ? 'text-amber-500 fill-amber-400' : ''}`} />
                             </button>
-
-                            {/* Thumbnail nhỏ 40x28px */}
-                            <div className="w-10 h-7 rounded-lg bg-[#f1ede6] border border-stone-300/80 flex-shrink-0 flex items-center justify-center overflow-hidden">
-                              {idx % 2 === 0 ? (
-                                <div className="w-5 h-3.5 rounded-xs border border-[#5c3920] bg-white flex items-center justify-center">
-                                  <div className="w-1.5 h-1.5 rounded-2xs bg-[#fef08a]" />
-                                </div>
-                              ) : (
-                                <div className="flex gap-0.5">
-                                  <div className="w-2.5 h-4 rounded-xs bg-white border border-stone-300" />
-                                  <div className="w-2.5 h-4 rounded-xs bg-white border border-stone-300" />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Text info & Inline Rename */}
-                            <div className="min-w-0 flex-1">
-                              {isEditing ? (
-                                <input
-                                  autoFocus
-                                  type="text"
-                                  value={editingName}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => setEditingName(e.target.value)}
-                                  onBlur={() => handleSaveRename(space.id)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleSaveRename(space.id);
-                                    if (e.key === 'Escape') setEditingSpaceId(null);
-                                  }}
-                                  className="w-full text-xs font-bold text-stone-900 bg-white border border-stone-300 rounded px-1.5 py-0.5 outline-none focus:border-[#E0562D]"
-                                />
-                              ) : (
-                                <>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-xs font-bold text-stone-900 group-hover:text-[#B8431A] transition-colors truncate">
-                                      {cleanSpaceName}
-                                    </span>
-                                    {isDemo && (
-                                      <span className="text-[9px] font-bold text-amber-800 bg-amber-100 px-1 py-0.2 rounded shrink-0">
-                                        Mẫu
-                                      </span>
-                                    )}
-                                  </div>
-                                  {space.description && (
-                                    <div className="text-[11px] text-stone-500 truncate">
-                                      {space.description}
-                                    </div>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Summary */}
-                          <div className="col-span-3 text-xs text-stone-600 font-medium truncate">
-                            {getSpaceSummary(space)}
-                          </div>
-
-                          {/* Last Opened Time & Hover Action Menu "⋯" */}
-                          <div className="col-span-3 text-xs text-stone-500 text-right pr-2 flex items-center justify-end gap-2">
-                            <span>{getRecentTimeString(space)}</span>
-                            
-                            {/* "⋯" Menu Button */}
                             <div className="relative" data-row-menu="true">
                               <button
                                 type="button"
@@ -1050,14 +1072,12 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                                   setMenuOpenSpaceId(menuOpenSpaceId === space.id ? null : space.id);
                                 }}
                                 title="Tùy chọn bàn học"
-                                className="w-6 h-6 rounded-md hover:bg-stone-200 text-stone-400 hover:text-stone-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                                className="w-6 h-6 rounded-md hover:bg-white/90 text-stone-400 hover:text-stone-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                               >
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
-
-                              {/* Row Action Popover */}
                               {menuOpenSpaceId === space.id && (
-                                <div 
+                                <div
                                   className="absolute right-0 top-7 z-30 w-36 bg-white rounded-xl border border-stone-200 shadow-xl p-1 text-xs text-stone-700 animate-fade-in font-sans text-left"
                                   onMouseDown={(e) => e.stopPropagation()}
                                   onClick={(e) => e.stopPropagation()}
@@ -1092,58 +1112,302 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
                             </div>
                           </div>
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              </>
-            ) : (
-              /* Grid View Mode */
-              <div className="flex-1 overflow-y-auto p-2 grid grid-cols-2 sm:grid-cols-3 gap-3 no-scrollbar">
-                {displayedSpaces.map((space) => {
-                  const cleanSpaceName = space.name.replace(/\(Demo\)/i, '').trim();
-                  const isDemo = space.name.includes('(Demo)');
 
-                  return (
-                    <div
-                      key={space.id}
-                      onClick={() => handleOpenSpace(space.id)}
-                      className="bg-stone-50/70 border border-stone-200 rounded-xl p-3 flex flex-col justify-between hover:border-[#E0562D] hover:bg-white hover:shadow-2xs transition-all cursor-pointer group"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-[10px] font-bold text-stone-500 flex items-center gap-1 font-mono">
-                            <Clock className="w-3 h-3" />
-                            {getRecentTimeString(space)}
-                          </span>
+                        {/* Thông tin bàn học gom gọn */}
+                        <div>
+                          {isEditing ? (
+                            <input
+                              autoFocus
+                              type="text"
+                              value={editingName}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setEditingName(e.target.value)}
+                              onBlur={() => handleSaveRename(space.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveRename(space.id);
+                                if (e.key === 'Escape') setEditingSpaceId(null);
+                              }}
+                              className="w-full text-sm font-bold text-stone-900 bg-white border border-stone-300 rounded px-2 py-0.5 outline-none focus:border-[#E0562D]"
+                            />
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-sm font-bold text-stone-900 group-hover:text-[#E0562D] truncate">
+                                {cleanSpaceName}
+                              </h4>
+                              {isDemo && (
+                                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded shrink-0">
+                                  Mẫu
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between gap-2 text-xs text-stone-600 mt-1.5">
+                            <span className="truncate">{getSpaceSummary(space)}</span>
+                            <span className="text-stone-500 shrink-0 flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {getRecentTimeString(space)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white border border-stone-200/90 rounded-2xl p-3 shadow-2xs">
+              {/* Table Header */}
+              <div className="grid grid-cols-12 text-xs font-semibold text-stone-600 pb-2 border-b border-stone-200 px-3 flex-shrink-0">
+                <div className="col-span-6">Tên bàn học</div>
+                <div className="col-span-3 text-left">Tài liệu & ghi chú</div>
+                <div className="col-span-3 text-right pr-2">Mở lần cuối</div>
+              </div>
+
+              {/* Table Rows - Cuộn độc lập không ảnh hưởng trang */}
+              <div className="flex-1 overflow-y-auto divide-y divide-stone-100 pr-1 no-scrollbar">
+                {displayedSpaces.length === 0 ? (
+                  <div className="py-8">
+                    <EmptyState
+                      title={
+                        activeNav === 'starred'
+                          ? 'Chưa có bàn học nào được gắn dấu sao'
+                          : searchFilter
+                          ? 'Không tìm thấy bàn học phù hợp'
+                          : 'Chưa có bàn học nào'
+                      }
+                      description={
+                        activeNav === 'starred'
+                          ? 'Nhấp vào biểu tượng ngôi sao ở bàn học để ghim.'
+                          : searchFilter
+                          ? 'Hãy thử tìm kiếm với từ khóa khác.'
+                          : 'Tạo bàn học đầu tiên để bắt đầu học tập và sắp xếp tài liệu.'
+                      }
+                      action={
+                        activeNav === 'starred'
+                          ? { label: 'Xem tất cả bàn học', onClick: () => setActiveNav('my_desks') }
+                          : searchFilter
+                          ? undefined
+                          : { label: 'Tạo bàn học trống', onClick: () => handleSelectTemplate('blank') }
+                      }
+                    />
+                  </div>
+                ) : (
+                  displayedSpaces.map((space, idx) => {
+                    const cleanSpaceName = space.name.replace(/\(Demo\)/i, '').trim();
+                    const isDemo = space.name.includes('(Demo)');
+                    const isEditing = editingSpaceId === space.id;
+
+                    return (
+                      <div
+                        key={space.id}
+                        onClick={() => !isEditing && handleOpenSpace(space.id)}
+                        className="grid grid-cols-12 items-center py-2.5 px-3 rounded-xl hover:bg-stone-50 transition-colors cursor-pointer group relative"
+                      >
+                        {/* Name & Subtitle */}
+                        <div className="col-span-6 pr-3 flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={selectedSpaceIds.includes(space.id)}
+                            onChange={() => toggleSelectSpace(space.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            title="Chọn bàn học để xóa hàng loạt"
+                            className={`w-3.5 h-3.5 rounded border-stone-300 text-[#E0562D] focus:ring-[#E0562D] cursor-pointer transition-opacity ${
+                              selectedSpaceIds.length > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                            }`}
+                          />
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               toggleStarSpace?.(space.id);
                             }}
-                            className="text-stone-400 hover:text-amber-500 cursor-pointer"
+                            title={space.starred ? 'Bỏ gắn dấu sao' : 'Gắn dấu sao'}
+                            className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                              space.starred 
+                                ? 'text-amber-500 hover:text-amber-600' 
+                                : 'text-stone-300 hover:text-stone-500 opacity-0 group-hover:opacity-100'
+                            }`}
                           >
-                            <Star className={`w-3.5 h-3.5 ${space.starred ? 'text-amber-500 fill-amber-400' : ''}`} />
+                            <Star className={`w-3.5 h-3.5 ${space.starred ? 'fill-amber-400' : ''}`} />
                           </button>
+
+                          {/* Thumbnail nhỏ 40x28px */}
+                          <div className="w-10 h-7 rounded-lg bg-[#f1ede6] border border-stone-300/80 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                            {idx % 2 === 0 ? (
+                              <div className="w-5 h-3.5 rounded-xs border border-[#5c3920] bg-white flex items-center justify-center">
+                                <div className="w-1.5 h-1.5 rounded-2xs bg-[#fef08a]" />
+                              </div>
+                            ) : (
+                              <div className="flex gap-0.5">
+                                <div className="w-2.5 h-4 rounded-xs bg-white border border-stone-300" />
+                                <div className="w-2.5 h-4 rounded-xs bg-white border border-stone-300" />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Text info & Inline Rename */}
+                          <div className="min-w-0 flex-1">
+                            {isEditing ? (
+                              <input
+                                autoFocus
+                                type="text"
+                                value={editingName}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                onBlur={() => handleSaveRename(space.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSaveRename(space.id);
+                                  if (e.key === 'Escape') setEditingSpaceId(null);
+                                }}
+                                className="w-full text-sm font-bold text-stone-900 bg-white border border-stone-300 rounded px-1.5 py-0.5 outline-none focus:border-[#E0562D]"
+                              />
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-bold text-stone-900 group-hover:text-[#9A3412] transition-colors truncate">
+                                    {cleanSpaceName}
+                                  </span>
+                                  {isDemo && (
+                                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded shrink-0">
+                                      Mẫu
+                                    </span>
+                                  )}
+                                </div>
+                                {space.description && (
+                                  <div className="text-xs text-stone-500 truncate">
+                                    {space.description}
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
                         </div>
-                        <h4 className="text-xs font-bold text-stone-900 group-hover:text-[#E0562D] truncate">
-                          {cleanSpaceName}
-                        </h4>
-                        {isDemo && (
-                          <span className="text-[9px] font-bold text-amber-800 bg-amber-100 px-1 py-0.2 rounded shrink-0 inline-block mt-0.5">
-                            Mẫu
-                          </span>
-                        )}
+
+                        {/* Summary */}
+                        <div className="col-span-3 text-[13px] text-stone-600 font-medium truncate">
+                          {getSpaceSummary(space)}
+                        </div>
+
+                        {/* Last Opened Time & Hover Action Menu */}
+                        <div className="col-span-3 text-[13px] text-stone-500 text-right pr-2 flex items-center justify-end gap-2">
+                          <span>{getRecentTimeString(space)}</span>
+                          
+                          <div className="relative" data-row-menu="true">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setMenuOpenSpaceId(menuOpenSpaceId === space.id ? null : space.id);
+                              }}
+                              title="Tùy chọn bàn học"
+                              className="w-6 h-6 rounded-md hover:bg-stone-200 text-stone-400 hover:text-stone-800 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                            >
+                              <MoreHorizontal className="w-3.5 h-3.5" />
+                            </button>
+
+                            {menuOpenSpaceId === space.id && (
+                              <div 
+                                className="absolute right-0 top-7 z-30 w-36 bg-white rounded-xl border border-stone-200 shadow-xl p-1 text-xs text-stone-700 animate-fade-in font-sans text-left"
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleStartRename(space, e)}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 text-stone-700 hover:text-stone-900 transition-colors cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5 text-stone-500" />
+                                  <span>Đổi tên</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDuplicate(space.id, e)}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 text-stone-700 hover:text-stone-900 transition-colors cursor-pointer"
+                                >
+                                  <Copy className="w-3.5 h-3.5 text-stone-500" />
+                                  <span>Nhân bản</span>
+                                </button>
+                                <div className="border-t border-stone-100 my-0.5" />
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDelete(space.id, e)}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 text-rose-600 font-semibold transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Xóa</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-[11px] text-stone-500 mt-3 pt-2 border-t border-stone-200/80 truncate">
-                        {getSpaceSummary(space)}
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
-            )}
+            </div>
+          )}
+        </section>
+
+        {/* Section 4: Dải Chợ tài liệu KnowInherit (Tầng dưới - Desktop) */}
+        <section className="hidden md:block flex-shrink-0 pt-3.5 mt-3 border-t border-[#ece7e1]">
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[15px] font-bold text-stone-900">Khám phá Chợ tài liệu</h2>
+              <span className="text-[11px] font-semibold text-[#9A3412] bg-[#FFF7ED] border border-[#FFEDD5] px-2 py-0.5 rounded-md">
+                KnowInherit 85/15
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMarketOpen(true)}
+              className="text-xs font-bold text-[#E0562D] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>Xem tất cả {INITIAL_MARKET_ITEMS.length} tài liệu</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {featuredMarketItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setIsMarketOpen(true)}
+                className="bg-white border border-stone-200/90 hover:border-[#E0562D] rounded-xl p-3 transition-all cursor-pointer group flex flex-col justify-between text-left shadow-2xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md truncate">
+                      {item.subjectLabel || 'Học thuật'}
+                    </span>
+                    <span className="text-[11px] font-bold text-[#9A3412] bg-[#FFF7ED] px-1.5 py-0.5 rounded-md shrink-0">
+                      AI {item.aiScore}
+                    </span>
+                  </div>
+                  <h3 className="text-[13px] font-bold text-stone-900 group-hover:text-[#E0562D] line-clamp-2 mt-2 leading-snug">
+                    {item.title}
+                  </h3>
+                </div>
+                <div className="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-stone-500 truncate">{item.author}</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#9A3412] shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getAssetPath('/icons/vitoken.svg')}
+                      alt="ViToken"
+                      width={14}
+                      height={14}
+                      className="w-3.5 h-3.5 object-contain"
+                      style={{ width: '14px', height: '14px', maxWidth: '14px', maxHeight: '14px' }}
+                    />
+                    <span>{item.price} V</span>
+                  </span>
+                </div>
+              </button>
+            ))}
           </div>
         </section>
       </main>
