@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { DeskItem } from '@/types/studyspace';
 import { useStudySpace } from '@/context/StudySpaceContext';
@@ -100,6 +101,17 @@ export function BookSpreadComponent({ item, isSelected }: BookSpreadProps) {
   const [fontsReady, setFontsReady] = useState(false);
   const [isConfirmDelete, setIsConfirmDelete] = useState(false);
   const [isCoverPickerOpen, setIsCoverPickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isConfirmDelete) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsConfirmDelete(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isConfirmDelete]);
 
   const currentCover = BOOK_COVER_PRESETS.find(p => p.id === item.coverColor || p.gradient === item.coverColor) || BOOK_COVER_PRESETS[0];
 
@@ -564,7 +576,13 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
             {/* Tab 5: Red (Đỏ) - Xoá (Có xác nhận an toàn) */}
             <div className="relative group/tab flex items-center">
               <button
-                onClick={() => setIsConfirmDelete(true)}
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsConfirmDelete(true);
+                }}
                 title="Xóa cuốn sách này khỏi bàn học (Có xác nhận)"
                 className="h-8 w-[48px] group-hover/tab:w-[86px] bg-rose-600 hover:bg-rose-500 active:scale-95 text-white flex items-center justify-between pl-[16px] pr-4 gap-0 group-hover/tab:gap-2 transition-[width] duration-200 ease-out shadow-md cursor-pointer overflow-hidden"
                 style={{
@@ -1080,9 +1098,14 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
       </div>
 
       {/* Safe Delete Confirmation Dialog */}
-      {isConfirmDelete && (
+      {isConfirmDelete && typeof document !== 'undefined' && createPortal(
         <div 
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 pointer-events-auto"
+          role="dialog"
+          aria-modal="true"
+          data-overlay="true"
+          className="fixed inset-0 z-[9995] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 pointer-events-auto"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             setIsConfirmDelete(false);
@@ -1119,7 +1142,8 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
 

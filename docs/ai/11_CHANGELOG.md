@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-13 12:00 — main (Sửa Nút Xóa Sách Không Hiện Hộp Thoại Xác Nhận)
+- Task: Khắc phục lỗi bấm nút Xoá trên `BookSpread` không hiển thị hộp thoại xác nhận do modal nằm trong container bàn học có CSS `transform`.
+- Changed:
+  - `src/components/objects/BookSpread.tsx`: Bọc modal xác nhận xóa bằng `createPortal(..., document.body)` với `z-[9995]`, `data-overlay="true"`, `role="dialog"`, lắng nghe phím `Escape`, và thêm `stopPropagation` cho `pointerDown`/`mouseDown`/`click` trên tab Xoá.
+- Verified by: `npx tsc --noEmit`, `pnpm run lint`, `pnpm test`, `pnpm run docs:check`, và kiểm thử bấm xóa sách trực tiếp trên trình duyệt.
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-13 09:40 — main (Sửa Lỗi Upload Tài Liệu & Chống Tràn Lưu Trữ)
 - Task: Khắc phục các lỗi khiến người dùng không thể upload tài liệu (PDF/DOCX/TXT/Ảnh/URL) hoặc không thấy tài liệu sau khi tải lên.
 - Changed:
