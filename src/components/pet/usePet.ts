@@ -166,6 +166,7 @@ export function usePet() {
 
   // Hẹn giờ nửa đêm theo giờ Việt Nam để thú cưng tự đi ngủ
   useEffect(() => {
+    let activeTimerId: ReturnType<typeof setTimeout> | null = null;
     const scheduleMidnightTimer = () => {
       const now = new Date();
       const utc = now.getTime() + now.getTimezoneOffset() * 60000;
@@ -176,14 +177,16 @@ export function usePet() {
 
       const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - vnTime.getTime());
 
-      return setTimeout(() => {
+      activeTimerId = setTimeout(() => {
         fetchStatus();
         scheduleMidnightTimer();
       }, msUntilMidnight);
     };
 
-    const timerId = scheduleMidnightTimer();
-    return () => clearTimeout(timerId);
+    scheduleMidnightTimer();
+    return () => {
+      if (activeTimerId) clearTimeout(activeTimerId);
+    };
   }, [fetchStatus]);
 
   return {

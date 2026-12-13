@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { DeskItem } from '@/types/studyspace';
 import { 
@@ -53,13 +53,13 @@ export function FullScreenDocModal({
   const totalLeaves = Math.max(leaves.length, 1);
   const isImageDoc = leaves.some(l => !!l.image);
 
-  const calculateFitHeightZoom = () => {
+  const calculateFitHeightZoom = useCallback(() => {
     if (typeof window === 'undefined') return 100;
     const availableHeight = window.innerHeight - 140;
     const pageHeight = isTwoPageSpread ? 700 : 840;
     const ratio = Math.min(1.4, Math.max(0.4, availableHeight / pageHeight));
     return Math.round(ratio * 100);
-  };
+  }, [isTwoPageSpread]);
 
   const calculateFitWidthZoom = () => {
     if (typeof window === 'undefined') return 100;
@@ -77,7 +77,7 @@ export function FullScreenDocModal({
       setFitMode('fit-height');
       setZoomLevel(calculateFitHeightZoom());
     }
-  }, [isImageDoc, isTwoPageSpread]);
+  }, [isImageDoc, isTwoPageSpread, calculateFitHeightZoom]);
 
   // Group pages into two-page spreads when in book view
   const spreads: [number, number?][] = [];
@@ -92,7 +92,7 @@ export function FullScreenDocModal({
   const leftIndex = isTwoPageSpread ? (currentPage % 2 === 0 ? currentPage : currentPage - 1) : currentPage;
   const rightIndex = leftIndex + 1;
 
-  const scrollToPage = (pageIdx: number) => {
+  const scrollToPage = useCallback((pageIdx: number) => {
     setCurrentPage(pageIdx);
     const elementId = isTwoPageSpread 
       ? `fullscreen-spread-${Math.floor(pageIdx / 2)}`
@@ -101,19 +101,19 @@ export function FullScreenDocModal({
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  };
+  }, [isTwoPageSpread]);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     const step = isTwoPageSpread ? 2 : 1;
     const target = Math.max(0, currentPage - step);
     scrollToPage(target);
-  };
+  }, [isTwoPageSpread, currentPage, scrollToPage]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     const step = isTwoPageSpread ? 2 : 1;
     const target = Math.min(totalLeaves - 1, currentPage + step);
     scrollToPage(target);
-  };
+  }, [isTwoPageSpread, totalLeaves, currentPage, scrollToPage]);
 
   const handleScroll = () => {
     if (!scrollContainerRef.current || isExam) return;
@@ -204,7 +204,7 @@ export function FullScreenDocModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, isTwoPageSpread, currentPage, totalLeaves]);
+  }, [isOpen, onClose, handlePrev, handleNext]);
 
   if (!isOpen || !mounted) return null;
 

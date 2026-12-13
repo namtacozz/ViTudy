@@ -112,8 +112,17 @@ export function BottomLeftKnowledge() {
   const activeMicStreamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const recordedBlobUrlRef = useRef<string | null>(null);
 
-  // Clean up timer on unmount and listen for external record triggers (e.g. from LeftCreationBar)
+  const revokeRecordedBlob = () => {
+    if (recordedBlobUrlRef.current) {
+      URL.revokeObjectURL(recordedBlobUrlRef.current);
+      recordedBlobUrlRef.current = null;
+    }
+    setRecordedBlobUrl(null);
+  };
+
+  // Clean up timer, media tracks & blob URL on unmount
   useEffect(() => {
     const handleOpenRecord = () => {
       setIsSetupModalOpen(true);
@@ -122,6 +131,10 @@ export function BottomLeftKnowledge() {
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (recordedBlobUrlRef.current) {
+        URL.revokeObjectURL(recordedBlobUrlRef.current);
+        recordedBlobUrlRef.current = null;
+      }
       window.removeEventListener('vitudy:open-record-modal', handleOpenRecord);
     };
   }, []);
@@ -136,6 +149,7 @@ export function BottomLeftKnowledge() {
   const handleStartRecording = async () => {
     setRecordError(null);
     setIsSetupModalOpen(false);
+    revokeRecordedBlob();
 
     try {
       // 1. Capture screen with display audio if available
@@ -201,7 +215,12 @@ export function BottomLeftKnowledge() {
 
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+        chunksRef.current = [];
+        if (recordedBlobUrlRef.current) {
+          URL.revokeObjectURL(recordedBlobUrlRef.current);
+        }
         const url = URL.createObjectURL(blob);
+        recordedBlobUrlRef.current = url;
         setRecordedBlobUrl(url);
         const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
         setRecordedBlobSize(blob.size > 1024 * 1024 ? `${sizeMb} MB` : `${Math.round(blob.size / 1024)} KB`);
@@ -477,7 +496,11 @@ export function BottomLeftKnowledge() {
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9990] flex items-center justify-center p-4">
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-lg p-5 shadow-2xl relative text-slate-900 animate-fade-in font-sans">
             <button
-              onClick={() => setIsFinishModalOpen(false)}
+              type="button"
+              onClick={() => {
+                setIsFinishModalOpen(false);
+                revokeRecordedBlob();
+              }}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -511,7 +534,10 @@ export function BottomLeftKnowledge() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsFinishModalOpen(false)}
+                  onClick={() => {
+                    setIsFinishModalOpen(false);
+                    revokeRecordedBlob();
+                  }}
                   className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Đóng

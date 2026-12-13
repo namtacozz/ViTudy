@@ -411,6 +411,8 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
             <div className="relative group/tab flex items-center">
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => setIsStudyOpen(prev => !prev)}
                 title={isStudyOpen ? "Đóng công cụ học STudy" : "STudy: Công cụ học thông minh"}
                 className={clsx(
@@ -433,6 +435,8 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
             <div className="relative group/tab flex items-center">
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={toggleFocusRead}
                 title={isFocusReading ? "Thoát chế độ tập trung đọc" : "Chế độ tập trung đọc (Phóng to & Căn giữa sách)"}
                 className={clsx(
@@ -460,6 +464,9 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
             {/* Tab 2: Orange (Cam) - Phóng to / Toàn màn hình */}
             <div className="relative group/tab flex items-center">
               <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => setIsFullScreen(true)}
                 title="Đọc toàn màn hình (Xem chuẩn PDF Reader)"
                 className="h-8 w-[48px] group-hover/tab:w-[110px] bg-orange-600 hover:bg-orange-500 active:scale-95 text-white flex items-center justify-between pl-[16px] pr-4 gap-0 group-hover/tab:gap-2 transition-[width] duration-200 ease-out shadow-md cursor-pointer overflow-hidden"
@@ -477,6 +484,9 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
             {/* Tab 3: Blue (Xanh lam) - Tách trang */}
             <div className="relative group/tab flex items-center">
               <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => {
                   if (item.pages.length <= 1) {
                     alert('Cuốn sách chỉ còn 1 trang duy nhất, không thể tách thêm.');
@@ -523,6 +533,8 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
             <div className="relative group/tab flex items-center">
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => setIsCoverPickerOpen(prev => !prev)}
                 title="Đổi màu bìa sách (Bấm để mở 5 màu da cao cấp)"
                 className={clsx(

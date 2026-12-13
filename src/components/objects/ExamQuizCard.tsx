@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { DeskItem, ExamQuestion } from '@/types/studyspace';
 import { useStudySpace } from '@/context/StudySpaceContext';
 import { useDeskItemInteraction } from '@/hooks/useDeskItemInteraction';
@@ -56,6 +56,13 @@ export function ExamQuizCardComponent({ item, isSelected }: ExamQuizCardProps) {
 
   const cardRef = useRef<HTMLDivElement>(null);
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingDelete) return;
+    const t = setTimeout(() => setConfirmingDelete(false), 3500);
+    return () => clearTimeout(t);
+  }, [confirmingDelete]);
 
   // Dimensions: Compact rectangular flashcard size
   const CARD_WIDTH = 380;
@@ -734,14 +741,37 @@ export function ExamQuizCardComponent({ item, isSelected }: ExamQuizCardProps) {
 
         <div className="w-[1px] h-4 bg-slate-200" />
 
-        {/* Nút Xóa khỏi bàn học */}
-        <button
-          title="Xóa bộ trắc nghiệm khỏi bàn học"
-          onClick={() => removeDeskItem(item.id)}
-          className="p-1.5 hover:bg-rose-50 text-slate-500 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        {/* Nút Xóa khỏi bàn học (2-nhấn an toàn) */}
+        {confirmingDelete ? (
+          <button
+            type="button"
+            title="Bấm lần nữa để xác nhận xóa bộ trắc nghiệm"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setConfirmingDelete(false);
+              removeDeskItem(item.id);
+            }}
+            className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[10.5px] font-bold shadow-2xs transition-colors cursor-pointer animate-fade-in"
+          >
+            Xóa?
+          </button>
+        ) : (
+          <button
+            type="button"
+            title="Xóa bộ trắc nghiệm khỏi bàn học"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setConfirmingDelete(true);
+            }}
+            className="p-1.5 hover:bg-rose-50 text-slate-500 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
       </div>
     </div>
   );

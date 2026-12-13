@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -458,10 +459,10 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
       </aside>
 
       {/* ================= MOBILE DRAWER BACKDROP & PANEL ================= */}
-      {isMobileDrawerOpen && (
+      {isMobileDrawerOpen && typeof document !== 'undefined' && createPortal(
         <div 
           onClick={() => setIsMobileDrawerOpen(false)}
-          className="fixed inset-0 bg-black/50 backdrop-blur-2xs z-50 md:hidden flex"
+          className="fixed inset-0 bg-black/50 backdrop-blur-2xs z-[9995] md:hidden flex"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
@@ -569,7 +570,8 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ================= MAIN CONTENT (Fixed Viewport, No Page Scroll) ================= */}
@@ -1466,8 +1468,10 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
       <AiConfigModal isOpen={isAiConfigOpen} onClose={() => setIsAiConfigOpen(false)} />
 
       {/* Batch Delete Confirmation Modal */}
-      {isBatchDeleteModalOpen && (
+      {isBatchDeleteModalOpen && typeof document !== 'undefined' && createPortal(
         <div
+          role="dialog"
+          aria-modal="true"
           className="fixed inset-0 z-[9995] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
           onClick={() => !isDeletingBatch && setIsBatchDeleteModalOpen(false)}
         >
@@ -1500,7 +1504,8 @@ export function HomePage({ onEnterDesk, onCreateSpace }: HomePageProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-13 12:30 — main (Gia Cố Độ Ổn Định Phiên Học 10 Tiếng Toàn Ứng Dụng)
+- Task: Khắc phục toàn bộ lỗi P0/P1/P2 từ đợt kiểm toán 10 giờ sử dụng liên tục (autosave storm, kẹt Focus Mode, tạo vật thể trên bàn trống, rò rỉ RAM/timer/HTTP 400, bảo vệ xóa nhầm, portal, stale closure).
+- Changed:
+  - `src/context/StudySpaceContext.tsx`: Dùng `saveLatestRef` để gỡ bão ghi ở mỗi keystroke/stroke; tự thoát Focus Mode trong `removeDeskItem` khi xóa vật thể đang focus; hợp nhất `appendItemToActiveOrNewSpace` tự tạo bàn học mới trên bàn trống cho `addStickyNote`/`addBook`/`addExamSheet`/`addIntelineThread`/`addUploadedDocument`; thay 5 điểm ghi thô `localStorage` bằng `syncLocal`; giới hạn `redoStack` (60) và `recentAddedItemIdsRef` (50); tránh ghi đúp `strokes` khi đã đăng nhập.
+  - `src/components/hud/BottomLeftKnowledge.tsx`: Thu hồi `URL.revokeObjectURL` cho `recordedBlobUrl` và giải phóng `chunksRef` ngay khi dừng ghi hình / đóng modal / unmount.
+  - `src/services/ActivityService.ts`: Kiểm tra session trước khi gọi `record_heartbeat` để không bắn HTTP 400 mỗi 20s ở chế độ khách.
+  - `src/components/pet/usePet.ts`: Giữ ref `activeTimerId` cho `scheduleMidnightTimer` để hủy đúng timer đệ quy khi unmount.
+  - `src/components/objects/BookSpread.tsx`: Thêm `stopPropagation` cho `pointerDown`/`mouseDown` trên toàn bộ bookmark tabs.
+  - `src/components/objects/PaperSheet.tsx` & `src/components/objects/ExamQuizCard.tsx`: Đổi nút Xóa sang cơ chế 2-nhấn an toàn (`Xóa?`, tự hoàn sau 3.5s) để tránh bấm nhầm mất bài.
+  - `src/components/home/HomePage.tsx`: Bọc Mobile Drawer và Batch Delete Modal bằng `createPortal(..., document.body)`.
+  - `src/components/modals/FullScreenDocModal.tsx`: Bọc `calculateFitHeightZoom`/`scrollToPage`/`handlePrev`/`handleNext` bằng `useCallback` để sửa stale closure khi lật trang bằng phím mũi tên.
+- Verified by: `npx tsc --noEmit`, `pnpm run lint`, `pnpm test`, `pnpm run docs:check`, `pnpm run build:pages`, và kiểm thử trình duyệt (tạo sách trên bàn trống, Focus Mode + Xóa sách tự thoát Focus Mode, 0 console error, 0 heartbeat 400).
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-13 12:00 — main (Sửa Nút Xóa Sách Không Hiện Hộp Thoại Xác Nhận)
 - Task: Khắc phục lỗi bấm nút Xoá trên `BookSpread` không hiển thị hộp thoại xác nhận do modal nằm trong container bàn học có CSS `transform`.
 - Changed:

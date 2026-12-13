@@ -350,7 +350,9 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
           const uId = user?.id;
           const userPrefix = uId ? `user_${uId}_` : 'guest_';
           localStorage.setItem(`${userPrefix}vitudy_strokes_${activeSpaceId}`, JSON.stringify(updatedStrokes));
-          localStorage.setItem(`vitudy_strokes_${activeSpaceId}`, JSON.stringify(updatedStrokes));
+          if (!uId) {
+            localStorage.setItem(`vitudy_strokes_${activeSpaceId}`, JSON.stringify(updatedStrokes));
+          }
         } catch {}
         return updatedStrokes;
       });
@@ -395,7 +397,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
         return prev;
       }
       const last = prev[prev.length - 1];
-      setRedoStack(r => [...r, last]);
+      setRedoStack(r => [...r.slice(-59), last]);
       return prev.slice(0, -1);
     });
   };
@@ -768,28 +770,33 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     }
   }, [isLoaded, spaces, activeSpaceId, strokes, status, user?.id, persistSpacesSafely]);
 
+  const saveLatestRef = useRef(saveCurrentSpaceImmediately);
+  useEffect(() => {
+    saveLatestRef.current = saveCurrentSpaceImmediately;
+  }, [saveCurrentSpaceImmediately]);
+
   // Tự động lưu sau mỗi 10 phút (600.000 ms)
   useEffect(() => {
     const interval = setInterval(() => {
       if (isLoaded && status === 'authenticated' && user?.id) {
-        saveCurrentSpaceImmediately();
+        saveLatestRef.current();
       }
     }, 10 * 60 * 1000);
 
     return () => clearInterval(interval);
-  }, [isLoaded, status, user?.id, saveCurrentSpaceImmediately]);
+  }, [isLoaded, status, user?.id]);
 
-  // Tự động lưu khi thoát trang, chuyển tab hoặc đóng trình duyệt
+  // Tự động lưu khi thoát trang, chuyển tab hoặc đóng trình duyệt (chỉ gắn 1 lần)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const handleBeforeUnload = () => {
-      saveCurrentSpaceImmediately();
+      saveLatestRef.current();
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        saveCurrentSpaceImmediately();
+        saveLatestRef.current();
       }
     };
 
@@ -801,18 +808,18 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
       window.removeEventListener('beforeunload', handleBeforeUnload);
       window.removeEventListener('pagehide', handleBeforeUnload);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      saveCurrentSpaceImmediately();
+      saveLatestRef.current();
     };
-  }, [saveCurrentSpaceImmediately]);
+  }, []);
 
   // Debounce autosave khi thay đổi vật thể hoặc nét vẽ
   useEffect(() => {
     if (!isLoaded || isSwitchingSpace) return;
     const timer = setTimeout(() => {
-      saveCurrentSpaceImmediately();
+      saveLatestRef.current();
     }, 800);
     return () => clearTimeout(timer);
-  }, [spaces, strokes, saveCurrentSpaceImmediately, isLoaded, isSwitchingSpace]);
+  }, [spaces, strokes, isLoaded, isSwitchingSpace]);
 
   const activeSpace = spaces.find(s => s.id === activeSpaceId) || spaces[0] || DEFAULT_EMPTY_SPACE;
 
@@ -836,12 +843,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
 
       // Lưu ngay vào localStorage
       const userPrefix = user?.id ? `user_${user.id}_` : 'guest_';
-      try {
-        localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(nextSpaces));
-        localStorage.setItem(`${userPrefix}vitudy_active_space_id`, spaceId);
-        localStorage.setItem('vitudy_spaces', JSON.stringify(nextSpaces));
-        localStorage.setItem('vitudy_active_space_id', spaceId);
-      } catch {}
+      syncLocal(nextSpaces, spaceId);
 
       // Nạp nét vẽ của bàn học mới
       try {
@@ -910,13 +912,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     }
 
     // Lưu ngay vào localStorage
-    const userPrefix = user?.id ? `user_${user.id}_` : 'guest_';
-    try {
-      localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(nextSpaces));
-      localStorage.setItem(`${userPrefix}vitudy_active_space_id`, newSpace.id);
-      localStorage.setItem('vitudy_spaces', JSON.stringify(nextSpaces));
-      localStorage.setItem('vitudy_active_space_id', newSpace.id);
-    } catch {}
+    syncLocal(nextSpaces, newSpace.id);
 
     if (status === 'authenticated' && user?.id) {
       StudySpaceService.saveSpace(newSpace, user.id);
@@ -1249,15 +1245,7 @@ Trong đó:
     }
 
     // Lưu ngay lập tức vào localStorage để chống mất dữ liệu khi reload
-    const userPrefix = user?.id ? `user_${user.id}_` : 'guest_';
-    try {
-      localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(updatedSpaces));
-      localStorage.setItem(`${userPrefix}vitudy_active_space_id`, newSpaceId);
-      localStorage.setItem('vitudy_spaces', JSON.stringify(updatedSpaces));
-      localStorage.setItem('vitudy_active_space_id', newSpaceId);
-    } catch {
-      // ignore
-    }
+    syncLocal(updatedSpaces, newSpaceId);
 
     if (status === 'authenticated' && user?.id) {
       StudySpaceService.saveSpace(newSpace, user.id);
@@ -1275,16 +1263,11 @@ Trong đó:
         return prev;
       }
       const updated = prev.filter(s => s.id !== spaceId);
-      if (activeSpaceId === spaceId && updated.length > 0) {
-        setActiveSpaceId(updated[0].id);
+      const nextActive = activeSpaceId === spaceId && updated.length > 0 ? updated[0].id : undefined;
+      if (nextActive) {
+        setActiveSpaceId(nextActive);
       }
-      const userPrefix = user?.id ? `user_${user.id}_` : 'guest_';
-      try {
-        localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(updated));
-        localStorage.setItem('vitudy_spaces', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+      syncLocal(updated, nextActive);
       return updated;
     });
 
@@ -1386,13 +1369,7 @@ Trong đó:
     };
     setSpaces(prev => {
       const updated = [newSpace, ...prev];
-      const userPrefix = user?.id ? `user_${user.id}_` : 'guest_';
-      try {
-        localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(updated));
-        localStorage.setItem('vitudy_spaces', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+      syncLocal(updated);
       return updated;
     });
 
@@ -1998,6 +1975,54 @@ Trong đó:
     return pageId;
   };
 
+  const appendItemToActiveOrNewSpace = (newItem: DeskItem, extraThread?: IntelineThread) => {
+    const hasActive = spaces.some(s => s.id === activeSpaceId);
+    const fallbackSpaceId = !hasActive
+      ? ensureUUID(
+          typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `space-${Date.now()}`
+        )
+      : null;
+
+    setSpaces(sList => {
+      const stillHasActive = sList.some(s => s.id === activeSpaceId);
+      let nextList: StudySpace[];
+      if (stillHasActive) {
+        nextList = sList.map(s => {
+          if (s.id !== activeSpaceId) return s;
+          return {
+            ...s,
+            updatedAt: new Date().toISOString(),
+            items: [...s.items, newItem],
+            threads: extraThread ? [...(s.threads || []), extraThread] : s.threads,
+          };
+        });
+        syncLocal(nextList);
+      } else {
+        const nowIso = new Date().toISOString();
+        const newSpaceId = fallbackSpaceId || ensureUUID(`space-${Date.now()}`);
+        const newSpace: StudySpace = {
+          id: newSpaceId,
+          name: 'Bàn học của tôi',
+          subject: 'Chung',
+          description: '',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          lastOpenedAt: nowIso,
+          items: [newItem],
+          threads: extraThread ? [extraThread] : [],
+        };
+        nextList = [...sList, newSpace];
+        syncLocal(nextList, newSpaceId);
+      }
+      return nextList;
+    });
+    if (fallbackSpaceId) {
+      setActiveSpaceId(fallbackSpaceId);
+    }
+    setMaxZIndex(prev => prev + 1);
+    setSelectedItemId(newItem.id);
+  };
+
   const addStickyNote = (text = '', x?: number, y?: number, color = '#fef08a', width?: number, height?: number): string => {
     const noteId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sticky-${Date.now()}`;
     const w = width || 220;
@@ -2036,16 +2061,8 @@ Trong đó:
       height: h
     };
 
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newNote] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setSelectedItemId(noteId);
-    recentAddedItemIdsRef.current.push(noteId);
+    appendItemToActiveOrNewSpace(newNote);
+    recentAddedItemIdsRef.current = [...recentAddedItemIdsRef.current.slice(-49), noteId];
     return noteId;
   };
 
@@ -2093,16 +2110,7 @@ Trong đó:
       createdAt: new Date().toISOString()
     };
 
-    setSpaces(sList =>
-      sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return {
-          ...s,
-          items: [...s.items, newSticky],
-          threads: [...(s.threads || []), newThread]
-        };
-      })
-    );
+    appendItemToActiveOrNewSpace(newSticky, newThread);
 
     return stickyId;
   };
@@ -2184,16 +2192,7 @@ Trong đó:
       height: h
     };
 
-    setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newBook] };
-      });
-      syncLocal(nextList);
-      return nextList;
-    });
-    setMaxZIndex(prev => prev + 1);
-    setSelectedItemId(bookId);
+    appendItemToActiveOrNewSpace(newBook);
     return bookId;
   };
 
@@ -2235,46 +2234,7 @@ Trong đó:
       colorTheme: type === 'book' ? '#1e3a8a' : '#047857'
     };
 
-    const hasActive = spaces.some(s => s.id === activeSpaceId);
-    const fallbackSpaceId = !hasActive
-      ? ensureUUID(
-          typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `space-${Date.now()}`
-        )
-      : null;
-
-    setSpaces(sList => {
-      const stillHasActive = sList.some(s => s.id === activeSpaceId);
-      let nextList: StudySpace[];
-      if (stillHasActive) {
-        nextList = sList.map(s => {
-          if (s.id !== activeSpaceId) return s;
-          return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newItem] };
-        });
-        syncLocal(nextList);
-      } else {
-        const nowIso = new Date().toISOString();
-        const newSpaceId = fallbackSpaceId || ensureUUID(`space-${Date.now()}`);
-        const newSpace: StudySpace = {
-          id: newSpaceId,
-          name: 'Bàn học của tôi',
-          subject: 'Chung',
-          description: '',
-          createdAt: nowIso,
-          updatedAt: nowIso,
-          lastOpenedAt: nowIso,
-          items: [newItem],
-          threads: [],
-        };
-        nextList = [...sList, newSpace];
-        syncLocal(nextList, newSpaceId);
-      }
-      return nextList;
-    });
-    if (fallbackSpaceId) {
-      setActiveSpaceId(fallbackSpaceId);
-    }
-    setMaxZIndex(prev => prev + 1);
-    setSelectedItemId(newItem.id);
+    appendItemToActiveOrNewSpace(newItem);
   };
 
   const addMarketItemToSpace = (spaceId: string, marketItem: import('@/data/marketMockData').MarketItem) => {
@@ -2412,12 +2372,7 @@ Trong đó:
       }]
     };
 
-    setSpaces(sList =>
-      sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, items: [...s.items, examItem] };
-      })
-    );
+    appendItemToActiveOrNewSpace(examItem);
 
     return sheetId;
   };
@@ -2525,6 +2480,7 @@ Trong đó:
     });
     setStrokes(prev => prev.filter(s => s.attachedToItemId !== id));
     if (selectedItemId === id) setSelectedItemId(null);
+    if (focusedItemId === id) exitFocusMode();
   };
 
   const togglePanLock = () => {

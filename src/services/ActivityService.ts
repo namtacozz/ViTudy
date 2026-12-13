@@ -17,6 +17,9 @@ export class ActivityService {
     if (!supabase) return seconds;
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return seconds;
+
       const { data, error } = await supabase.rpc('record_heartbeat', {
         p_seconds: seconds,
       });

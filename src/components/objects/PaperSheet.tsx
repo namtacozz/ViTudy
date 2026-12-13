@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { DeskItem } from '@/types/studyspace';
 import { useStudySpace } from '@/context/StudySpaceContext';
 import { useViToken } from '@/context/ViTokenContext';
@@ -70,6 +70,13 @@ export function PaperSheetComponent({ item, isSelected }: PaperSheetProps) {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isOcrScanning, setIsOcrScanning] = useState(false);
   const [showOcrText, setShowOcrText] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingDelete) return;
+    const t = setTimeout(() => setConfirmingDelete(false), 3500);
+    return () => clearTimeout(t);
+  }, [confirmingDelete]);
 
   // Optical Character Recognition (OCR) directly from image paper sheet
   const handleRunOcr = async () => {
@@ -722,13 +729,36 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
 
         {/* 3. Nhóm Thao tác */}
         <div className="w-[1px] h-4 bg-slate-200" />
-        <button
-          title="Xóa khỏi bàn học"
-          onClick={() => removeDeskItem(item.id)}
-          className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
-        >
-          <Trash2 className="w-4 h-4 stroke-[2.4]" />
-        </button>
+        {confirmingDelete ? (
+          <button
+            type="button"
+            title="Bấm lần nữa để xác nhận xóa khỏi bàn học"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setConfirmingDelete(false);
+              removeDeskItem(item.id);
+            }}
+            className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[10.5px] font-bold shadow-2xs transition-colors cursor-pointer animate-fade-in"
+          >
+            Xóa?
+          </button>
+        ) : (
+          <button
+            type="button"
+            title="Xóa khỏi bàn học"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setConfirmingDelete(true);
+            }}
+            className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4 stroke-[2.4]" />
+          </button>
+        )}
       </div>
 
       {/* ================= INLINE INTELINE POPOVER AT THE END OF HIGHLIGHTED TEXT ================= */}
