@@ -63,7 +63,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#E0562D" />
         <meta
           httpEquiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://img.vietqr.io https://api.vietqr.io https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.googleusercontent.com; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openai.com https://chatgpt.com https://auth.openai.com https://generativelanguage.googleapis.com https://api.anthropic.com https://vi.wikipedia.org https://cdn.jsdelivr.net blob:; worker-src 'self' blob:;"
+          content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://*.supabase.co https://img.vietqr.io https://api.vietqr.io https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.googleusercontent.com; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openai.com https://chatgpt.com https://auth.openai.com https://generativelanguage.googleapis.com https://api.anthropic.com https://vi.wikipedia.org https://cdn.jsdelivr.net https://unpkg.com https://docs.google.com https://drive.google.com https://*.googleusercontent.com blob:; worker-src 'self' blob:;"
         />
       </head>
       <body 

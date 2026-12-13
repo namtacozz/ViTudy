@@ -69,11 +69,32 @@ export function BottomLeftKnowledge() {
       fileInputRef.current?.click();
     };
 
+    window.addEventListener('vitudy:trigger-upload', handleTriggerUpload);
     window.addEventListener('greenlearn:trigger-upload', handleTriggerUpload);
     return () => {
+      window.removeEventListener('vitudy:trigger-upload', handleTriggerUpload);
       window.removeEventListener('greenlearn:trigger-upload', handleTriggerUpload);
     };
   }, []);
+
+  // Đóng modal upload / URL khi nhấn Esc
+  useEffect(() => {
+    if (!isConfirmModalOpen && !isUrlModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isConfirmModalOpen) {
+          setIsConfirmModalOpen(false);
+          setPendingDoc(null);
+        }
+        if (isUrlModalOpen) {
+          setIsUrlModalOpen(false);
+          setUrlError(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isConfirmModalOpen, isUrlModalOpen]);
 
   // ================= SCREEN & MIC RECORDING STATE =================
   const [isRecording, setIsRecording] = useState(false);
@@ -322,13 +343,13 @@ export function BottomLeftKnowledge() {
         onChange={handleFileSelect}
       />
 
-      {/* 1. Button: Tải lên tài liệu (Hài hòa với thanh dock, ẩn trên mobile/landscape phone vì đã đưa vào menu ...) */}
+      {/* 1. Button: Tải lên tài liệu */}
       <button
         data-tour="upload-btn"
         disabled={isParsingDoc}
         onClick={() => fileInputRef.current?.click()}
         title={isParsingDoc ? "Đang trích xuất tài liệu..." : "Tải lên tài liệu (PDF, Word, Text, Ảnh...)"}
-        className="hidden md:flex landscape-phone:hidden w-8.5 h-8.5 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white hover:bg-orange-50/80 text-[#E0562D] shadow-sm border border-slate-300 hover:border-green-300 items-center justify-center transition-all active:scale-95 cursor-pointer group disabled:opacity-75 disabled:cursor-wait"
+        className="flex w-8.5 h-8.5 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white hover:bg-orange-50/80 text-[#E0562D] shadow-sm border border-slate-300 hover:border-orange-300 items-center justify-center transition-all active:scale-95 cursor-pointer group disabled:opacity-75 disabled:cursor-wait"
       >
         {isParsingDoc ? (
           <Loader2 className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#E0562D] animate-spin" />
@@ -345,16 +366,16 @@ export function BottomLeftKnowledge() {
           setIsUrlModalOpen(true);
         }}
         title="Đưa tài liệu từ URL (Google Docs, Sheets, Slides...)"
-        className="hidden md:flex landscape-phone:hidden w-8.5 h-8.5 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white hover:bg-orange-50/80 text-slate-700 hover:text-[#E0562D] shadow-sm border border-slate-300 hover:border-green-300 items-center justify-center transition-all active:scale-95 cursor-pointer group"
+        className="flex w-8.5 h-8.5 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white hover:bg-orange-50/80 text-slate-700 hover:text-[#E0562D] shadow-sm border border-slate-300 hover:border-orange-300 items-center justify-center transition-all active:scale-95 cursor-pointer group"
       >
         <Link2 className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2] group-hover:scale-110 transition-transform" />
       </button>
 
-      {/* Parsing PDF Indicator Toast */}
+      {/* Parsing Document Indicator Toast */}
       {isParsingDoc && mounted && createPortal(
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[9999] bg-white text-slate-800 px-4 py-2.5 rounded-full shadow-xl border border-orange-200 flex items-center gap-2.5 font-sans text-xs font-semibold animate-pulse">
           <Loader2 className="w-4 h-4 text-[#E0562D] animate-spin flex-shrink-0" />
-          <span>Đang trích xuất các trang tài liệu PDF...</span>
+          <span>Đang xử lý và trích xuất nội dung tài liệu...</span>
         </div>,
         document.body
       )}
@@ -512,14 +533,26 @@ export function BottomLeftKnowledge() {
 
       {/* MODAL 3: Đặt tên và viết mô tả ngắn cho tệp vừa chọn */}
       {isConfirmModalOpen && pendingDoc && mounted && createPortal(
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9990] flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-md p-6 shadow-2xl relative text-slate-900 animate-fade-in font-sans">
+        <div
+          data-overlay="true"
+          onClick={() => {
+            setIsConfirmModalOpen(false);
+            setPendingDoc(null);
+          }}
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9995] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-slate-300 rounded-2xl w-full max-w-md p-6 shadow-2xl relative text-slate-900 animate-fade-in font-sans"
+          >
             <button
+              type="button"
               onClick={() => {
                 setIsConfirmModalOpen(false);
                 setPendingDoc(null);
               }}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 transition-colors cursor-pointer"
+              className="absolute top-2.5 right-2.5 w-11 h-11 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+              title="Đóng (Esc)"
             >
               <X className="w-4 h-4" />
             </button>
@@ -594,16 +627,24 @@ export function BottomLeftKnowledge() {
       {isUrlModalOpen && mounted && createPortal(
         <div
           data-overlay="true"
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9990] flex items-center justify-center p-4 font-sans"
+          onClick={() => {
+            setIsUrlModalOpen(false);
+            setUrlError(null);
+          }}
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9995] flex items-center justify-center p-4 font-sans"
         >
-          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative text-slate-900 animate-fade-in font-sans">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-slate-300 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative text-slate-900 animate-fade-in font-sans"
+          >
             <button
               type="button"
               onClick={() => {
                 setIsUrlModalOpen(false);
                 setUrlError(null);
               }}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 transition-colors cursor-pointer"
+              className="absolute top-2.5 right-2.5 w-11 h-11 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+              title="Đóng (Esc)"
             >
               <X className="w-4 h-4" />
             </button>

@@ -458,18 +458,44 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     );
   };
 
+  // Helper lưu an toàn vào localStorage, tự động tước data:image dài nếu chạm ngưỡng 5MB QuotaExceededError
+  const persistSpacesSafely = useCallback((storageKey: string, spacesList: StudySpace[]) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(spacesList));
+    } catch {
+      try {
+        const compactSpaces = spacesList.map(sp => ({
+          ...sp,
+          items: sp.items.map(it => ({
+            ...it,
+            pages: (it.pages || []).map(p =>
+              p.image && p.image.startsWith('data:image/')
+                ? { ...p, image: undefined }
+                : p
+            ),
+          })),
+        }));
+        localStorage.setItem(storageKey, JSON.stringify(compactSpaces));
+      } catch (err) {
+        console.warn('localStorage đã đầy, không thể lưu thêm dữ liệu offline:', err);
+      }
+    }
+  }, []);
+
   // Helper lưu nhanh và an toàn vào localStorage ngay lập tức
   const syncLocal = useCallback((spacesList: StudySpace[], targetActiveId?: string) => {
     try {
       const uId = user?.id;
       const userPrefix = uId ? `user_${uId}_` : 'guest_';
       const actId = targetActiveId || activeSpaceId;
-      localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(spacesList));
+      persistSpacesSafely(`${userPrefix}vitudy_spaces`, spacesList);
       localStorage.setItem(`${userPrefix}vitudy_active_space_id`, actId);
-      localStorage.setItem('vitudy_spaces', JSON.stringify(spacesList));
-      localStorage.setItem('vitudy_active_space_id', actId);
+      if (!uId) {
+        persistSpacesSafely('vitudy_spaces', spacesList);
+        localStorage.setItem('vitudy_active_space_id', actId);
+      }
     } catch {}
-  }, [user?.id, activeSpaceId]);
+  }, [user?.id, activeSpaceId, persistSpacesSafely]);
 
   // Deep NFC normalization & binary sanitizer for persistent storage safety (preserves emojis for emoji stickers/notes)
   const normalizeNFC = (text: string) => (text ? sanitizeDocumentText(text).normalize('NFC') : '');
@@ -696,12 +722,13 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
 
     // 1. Lưu tức thì vào localStorage theo tài khoản
     try {
-      localStorage.setItem(`${userPrefix}vitudy_spaces`, JSON.stringify(spaces));
+      persistSpacesSafely(`${userPrefix}vitudy_spaces`, spaces);
       localStorage.setItem(`${userPrefix}vitudy_active_space_id`, activeSpaceId);
       localStorage.setItem(`${userPrefix}vitudy_strokes_${curSpace.id}`, JSON.stringify(strokes));
-      // Dự phòng key chung
-      localStorage.setItem('vitudy_spaces', JSON.stringify(spaces));
-      localStorage.setItem('vitudy_active_space_id', activeSpaceId);
+      if (!uId) {
+        persistSpacesSafely('vitudy_spaces', spaces);
+        localStorage.setItem('vitudy_active_space_id', activeSpaceId);
+      }
     } catch (err) {
       console.warn('Lỗi lưu localStorage:', err);
     }
@@ -739,7 +766,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
       }
       return true;
     }
-  }, [isLoaded, spaces, activeSpaceId, strokes, status, user?.id]);
+  }, [isLoaded, spaces, activeSpaceId, strokes, status, user?.id, persistSpacesSafely]);
 
   // Tự động lưu sau mỗi 10 phút (600.000 ms)
   useEffect(() => {
@@ -2185,12 +2212,20 @@ Trong đó:
       image: p.image
     }));
 
+    const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const viewH = typeof window !== 'undefined' ? window.innerHeight : 720;
+    const curScale = transform.scale || 1;
+    const itemW = type === 'book' ? 980 : 480;
+    const itemH = type === 'book' ? 640 : 620;
+    const centerX = Math.round((-transform.x + viewW / 2) / curScale - itemW / 2 + (Math.random() * 40 - 20));
+    const centerY = Math.round((-transform.y + viewH / 2) / curScale - itemH / 2 + (Math.random() * 40 - 20));
+
     const newItem: DeskItem = {
       id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `doc-${Date.now()}`,
       type,
       title: normalizeNFC(title),
-      x: 320 + Math.random() * 80,
-      y: 200 + Math.random() * 60,
+      x: centerX,
+      y: centerY,
       rotation: Math.floor(Math.random() * 6) - 3,
       scale: 1,
       zIndex: maxZIndex + 1,
@@ -2200,14 +2235,44 @@ Trong đó:
       colorTheme: type === 'book' ? '#1e3a8a' : '#047857'
     };
 
+    const hasActive = spaces.some(s => s.id === activeSpaceId);
+    const fallbackSpaceId = !hasActive
+      ? ensureUUID(
+          typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `space-${Date.now()}`
+        )
+      : null;
+
     setSpaces(sList => {
-      const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
-        return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newItem] };
-      });
-      syncLocal(nextList);
+      const stillHasActive = sList.some(s => s.id === activeSpaceId);
+      let nextList: StudySpace[];
+      if (stillHasActive) {
+        nextList = sList.map(s => {
+          if (s.id !== activeSpaceId) return s;
+          return { ...s, updatedAt: new Date().toISOString(), items: [...s.items, newItem] };
+        });
+        syncLocal(nextList);
+      } else {
+        const nowIso = new Date().toISOString();
+        const newSpaceId = fallbackSpaceId || ensureUUID(`space-${Date.now()}`);
+        const newSpace: StudySpace = {
+          id: newSpaceId,
+          name: 'Bàn học của tôi',
+          subject: 'Chung',
+          description: '',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          lastOpenedAt: nowIso,
+          items: [newItem],
+          threads: [],
+        };
+        nextList = [...sList, newSpace];
+        syncLocal(nextList, newSpaceId);
+      }
       return nextList;
     });
+    if (fallbackSpaceId) {
+      setActiveSpaceId(fallbackSpaceId);
+    }
     setMaxZIndex(prev => prev + 1);
     setSelectedItemId(newItem.id);
   };

@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-13 09:40 — main (Sửa Lỗi Upload Tài Liệu & Chống Tràn Lưu Trữ)
+- Task: Khắc phục các lỗi khiến người dùng không thể upload tài liệu (PDF/DOCX/TXT/Ảnh/URL) hoặc không thấy tài liệu sau khi tải lên.
+- Changed:
+  - `src/app/layout.tsx`: Bổ sung `https://unpkg.com`, `https://docs.google.com`, `https://drive.google.com`, `https://*.googleusercontent.com` vào `connect-src` của CSP.
+  - `src/services/PdfParserService.ts`: Chuyển cMap/standardFonts sang `cdn.jsdelivr.net`, thêm fallback CDN worker khi local worker lỗi, giới hạn chiều rộng render trang PDF tối đa 1100px (`quality: 0.78`) để tránh tràn bộ nhớ/storage.
+  - `src/context/StudySpaceContext.tsx`: Đặt tài liệu mới vào đúng tâm khung nhìn camera hiện tại; bổ sung `persistSpacesSafely` chống `QuotaExceededError` (tự rút gọn `data:image/` trong `localStorage` khi chạm ngưỡng 5MB) và bỏ ghi đúp key khi đã đăng nhập.
+  - `src/components/hud/BottomLeftKnowledge.tsx`: Hiển thị nút Upload và URL trên mọi kích thước màn hình (`flex`), lắng nghe `vitudy:trigger-upload`, nâng modal lên `z-[9995]` với `Esc` + click backdrop + nút đóng 44px.
+- Verified by: `npx tsc --noEmit`, `pnpm run lint`, `pnpm test`, `pnpm run docs:check`, và kiểm thử upload thực tế trên trình duyệt.
+- Open follow-ups: Không có.
+
+---
+
 ## 2026-12-12 20:15 — main (Clamp Tọa Độ FloatingPet Trong Viewport)
 - Task: Sửa lỗi `FloatingPet` bị ẩn ngoài màn hình khi khôi phục tọa độ cũ từ `localStorage` (`vitudy_pet_position_v1`) vượt quá kích thước cửa sổ trình duyệt hiện tại.
 - Changed:

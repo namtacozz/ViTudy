@@ -19,7 +19,7 @@ export function GuestBanner({ user }: GuestBannerProps) {
   return (
     <aside 
       aria-label="Thông báo chế độ khách"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 text-white backdrop-blur-md border-t border-slate-700/80 px-4 py-2.5 shadow-2xl transition-all"
+      className="fixed bottom-2 left-1/2 -translate-x-1/2 z-30 w-fit max-w-[calc(100vw-220px)] max-md:max-w-[calc(100vw-16px)] max-md:bottom-14 bg-slate-900/95 text-white backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 shadow-2xl transition-all"
     >
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
