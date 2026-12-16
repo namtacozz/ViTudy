@@ -1,13 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransform } from '@/context/StudySpaceContext';
 
 export function DeskDrawingInteractionLayer() {
   const { 
-    transform, 
-    setTransform,
-    panBy, 
     activeTool, 
     setActiveTool,
     penColor, 
@@ -25,6 +22,7 @@ export function DeskDrawingInteractionLayer() {
     isFingerDrawingEnabled,
     removeStrokesInBox
   } = useStudySpace();
+  const { transform, setTransform, panBy } = useCanvasTransform();
 
   const [isAltPressed, setIsAltPressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);

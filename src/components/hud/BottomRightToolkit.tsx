@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransform } from '@/context/StudySpaceContext';
 import { Minimap } from '../canvas/Minimap';
 import { 
   ZoomIn, 
@@ -14,9 +14,13 @@ import {
 } from 'lucide-react';
 import { RotateTwoWay } from '@/components/icons/RotateTwoWay';
 
+function ZoomScaleLabel() {
+  const { transform } = useCanvasTransform();
+  return <span>{Math.round(transform.scale * 100)}%</span>;
+}
+
 export function BottomRightToolkit() {
   const { 
-    transform, 
     zoomBy, 
     resetView, 
     tidyUpDesk,
@@ -111,7 +115,7 @@ export function BottomRightToolkit() {
             onClick={() => setIsZoomMenuOpen(prev => !prev)}
             className="px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-mono text-slate-900 hover:text-black font-black hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-0.5 cursor-pointer"
           >
-            <span>{Math.round(transform.scale * 100)}%</span>
+            <ZoomScaleLabel />
           </button>
 
           {isZoomMenuOpen && (

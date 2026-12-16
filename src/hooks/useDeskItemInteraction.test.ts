@@ -15,6 +15,7 @@ vi.mock('@/context/StudySpaceContext', () => ({
     selectItem: mockSelectItem,
     bringToFront: mockBringToFront,
   }),
+  useCanvasTransformRef: () => null,
 }));
 
 describe('useDeskItemInteraction - Mobile Touch & Pointer Rotation', () => {

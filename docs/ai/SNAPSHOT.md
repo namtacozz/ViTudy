@@ -1,6 +1,6 @@
 # SNAPSHOT.md — Bản Tiêu Hóa Dự Án Toàn Diện ViTudy
 
-> **Commit Hash:** `Current Working Tree (MVP Core)` | **Ngày cập nhật:** `2026-12-12` | **Tác giả:** Senior Staff Engineer
+> **Commit Hash:** `372cd8c` | **Ngày cập nhật:** `2026-12-15` | **Tác giả:** Senior Staff Engineer
 
 ---
 
@@ -62,7 +62,7 @@ graph TD
 |---|---|---|
 | [`src/app/page.tsx`](file:///F:/AppMaking/ViTudy/src/app/page.tsx) | Trang chủ điều hướng: Desktop StudySpace hoặc Mobile Companion | `S` |
 | [`src/app/layout.tsx`](file:///F:/AppMaking/ViTudy/src/app/layout.tsx) | Nạp font Open Sans & Patrick Hand, bọc ViToken & StudySpace Provider | `S` |
-| [`src/app/api/ai/chat/route.ts`](file:///F:/AppMaking/ViTudy/src/app/api/ai/chat/route.ts) | Cổng AI Gateway đa chế độ: ChatGPT Codex, Gemini BYOK, OpenAI System | `M` |
+| [Supabase ai-chat](../../supabase/functions/ai-chat/index.ts#L419) | Cổng AI Gateway đa chế độ: ChatGPT Codex, Gemini BYOK, OpenAI System | `L` |
 | [`src/hooks/useDeskItemInteraction.ts`](file:///F:/AppMaking/ViTudy/src/hooks/useDeskItemInteraction.ts) | Hook tái sử dụng: kéo thả và xoay tự do 360° Math.atan2 quanh tâm | `M` |
 | [`src/components/canvas/StudySpaceDeskView.tsx`](file:///F:/AppMaking/ViTudy/src/components/canvas/StudySpaceDeskView.tsx) | Wrapper trung tâm kết nối toàn bộ Canvas, HUD 4 góc và modal | `S` |
 | [`src/components/canvas/InfiniteDesk.tsx`](file:///F:/AppMaking/ViTudy/src/components/canvas/InfiniteDesk.tsx) | Mặt bàn 2.5D vô cực, xử lý pan canvas, phóng to thu nhỏ | `M` |
@@ -108,12 +108,12 @@ graph TD
 
 ## 6. Ma Trận Tính Năng Thu Gọn (Condensed Feature Status)
 * `SRS 3.1` (Non-AI Baseline Engine: TextRank, Cloze Quiz, Flashcard): **DONE** ([`src/lib/nonAiEngine.ts`](file:///F:/AppMaking/ViTudy/src/lib/nonAiEngine.ts)).
-* `SRS 3.2` (Multi-Mode AI Gateway: Codex, Gemini BYOK, OpenAI System): **DONE** ([`src/app/api/ai/chat/route.ts`](file:///F:/AppMaking/ViTudy/src/app/api/ai/chat/route.ts)).
+* `SRS 3.2` (Multi-Mode AI Gateway: Codex, Gemini BYOK, OpenAI System): **DONE** ([Supabase ai-chat](../../supabase/functions/ai-chat/index.ts#L419)).
 * `SRS 3.3` (ViToken Economy: Streak, Starter Grant): **DONE** ([`src/context/ViTokenContext.tsx`](file:///F:/AppMaking/ViTudy/src/context/ViTokenContext.tsx)).
 * `SRS 4.1` (STudy Modal 4 tab): **DONE** ([`src/components/modals/StudyToolsModal.tsx`](file:///F:/AppMaking/ViTudy/src/components/modals/StudyToolsModal.tsx)).
 * `SRS 5.1 & 5.2` (KnowInherit Chợ 85/15 & Thẩm định AI): **DONE** ([`src/components/modals/KnowInheritPublishModal.tsx`](file:///F:/AppMaking/ViTudy/src/components/modals/KnowInheritPublishModal.tsx)).
 * `SRS 6.1 - 6.5` (2.5D Infinite Desk, Sách 940x630, Xoay 360°, Vẽ tự do, Minimap): **DONE** ([`src/components/canvas/InfiniteDesk.tsx`](file:///F:/AppMaking/ViTudy/src/components/canvas/InfiniteDesk.tsx)).
-* `SRS 6.6` (Multiplayer Realtime Presence): **PARTIAL** (Đã có UI Bar; kênh đồng bộ Supabase đang mock client).
+* `SRS 6.6` (Học nhóm thời gian thực) **DROPPED (MVP)**. Đã lược bỏ WebRTC từ bản MVP Core.
 * `SRS 7.1` (Inteline Contextual Popover & SVG Threads): **DONE** ([`src/components/objects/BookSpread.tsx`](file:///F:/AppMaking/ViTudy/src/components/objects/BookSpread.tsx)).
 
 ---
@@ -125,28 +125,20 @@ graph TD
 
 ---
 
-## 8. Top 5 Tồn Đọng & 5 Bước Đề Xuất Tiếp Theo
-* **Top 5 Tồn đọng:**
-  1. [`ISSUE-001`](file:///F:/AppMaking/ViTudy/docs/ai/09_ISSUES_AND_TODO.md): Giới hạn dung lượng 5MB của `localStorage` (cần chuyển sang IndexedDB).
-  2. [`ISSUE-003`](file:///F:/AppMaking/ViTudy/docs/ai/09_ISSUES_AND_TODO.md): Kết nối kênh Realtime Presence Supabase thật cho nhiều người học cùng lúc.
-  3. [`ISSUE-004`](file:///F:/AppMaking/ViTudy/docs/ai/09_ISSUES_AND_TODO.md): Tích hợp fallback tự động khi endpoint ChatGPT Codex gặp sự cố mạng.
-  4. [`ISSUE-002`](file:///F:/AppMaking/ViTudy/docs/ai/09_ISSUES_AND_TODO.md): Cập nhật `new Date().toISOString()` cho lịch sử điểm danh streak.
-  5. [`ISSUE-006`](file:///F:/AppMaking/ViTudy/docs/ai/09_ISSUES_AND_TODO.md): Nâng cấp bộ từ điển từ ghép tiếng Việt cho thuật toán trắc nghiệm Cloze.
-* **5 Bước đề xuất tiếp theo:**
-  1. Kết nối Supabase Cloud thực tế: tạo bảng từ `supabase/schema.sql` và thiết lập biến môi trường.
-  2. Nâng cấp bộ lưu trữ offline sang `IndexedDB` để lưu được sách giáo trình hàng trăm trang.
-  3. Tích hợp thư viện PDF.js hoàn chỉnh để render trực tiếp file `.pdf` người dùng tải lên bàn.
-  4. Hoàn thiện bộ thuật toán Spaced Repetition (SM-2) cho Flashcard theo ngày.
-  5. Thiết lập kênh Supabase Broadcast để phát sóng vị trí con trỏ chuột học nhóm thời gian thực.
+## 8. Đối chiếu MVP và các vấn đề cần kiểm tra
+
+* [ISSUE-013](09_ISSUES_AND_TODO.md) ghi nhận chênh lệch giữa ngưỡng số dư trên giao diện và giá theo mô hình ở máy chủ. [Cấu hình ban đầu](../../supabase/migrations/0003_rate_limit_and_ai_costs.sql#L26) đặt GPT-4o mini ở mức 1 ViToken. Cần đối chiếu cấu hình triển khai trước khi ước tính chi phí theo lượt.
+* Tra cứu [trạng thái từng tính năng](08_FEATURE_STATUS.md) và [danh sách vấn đề](09_ISSUES_AND_TODO.md) để phân biệt chức năng đã lược bỏ với lỗi đang mở.
 
 ---
 
-## 9. Năm Bản Ghi Nhật Ký Gần Nhất (Recent Changelog)
-1. `2026-11-07 17:20`: Cập nhật quy tắc AGENTS.md, xoá CLAUDE.md, triệt tiêu 100% emoji (Zero-Emoji Policy) chuyển sang icon SVG vector Morphicons/Lucide, siết chặt kỷ luật vẽ giao diện theo combo skill.
-2. `2026-11-07 17:10`: Xây dựng toàn bộ hệ thống "Bộ nhớ dự án" trong `docs/ai/` và script AST tự động hóa.
-3. `2026-11-07 16:55`: Sửa lỗi cắt cụt công thức sách, giải phóng tiêu đề chương, nâng cấp phân trang 940x630, Inteline popover.
-4. `2026-11-06 22:30`: Hoàn thành Phase 4 (GPU acceleration, Chợ KnowInherit 85/15, Multiplayer Bar UI).
-5. `2026-11-06 20:00`: Triển khai phân hệ Inteline hỏi đáp theo dòng và dây nối trực quan SVG threads.
+## 9. Năm bản ghi gần nhất trong [nhật ký](11_CHANGELOG.md)
+
+1. `2026-12-16 19:03` Phủ khít trang ảnh tài liệu lên phần giấy sách/giấy đơn và tách `CanvasTransformContext` + RAF-coalesced pan tối ưu hiệu năng.
+2. `2026-12-15 16:18` Bỏ thuật ngữ kỹ thuật nội bộ (`KnowInherit`, `STudy`, `Inteline`) và bỏ tích mục 1, 4 ở Cam kết AI trên bản gốc.
+3. `2026-12-15 16:15` Áp dụng tinh hoa nội dung và `/humanizer` trực tiếp vào bản báo cáo gốc (`Bao_cao_ca_nhan_LeVoThanhNam_Nhom6.docx`/`.pdf`, giữ nguyên cấu trúc 6 bảng).
+4. `2026-12-15 16:05` Đánh giá, sửa lỗi đối chiếu mẫu/codebase và viết lại báo cáo cá nhân Nhóm 6 chuẩn `/humanizer` (10 trang A4).
+5. `2026-12-15 15:52` Biên tập báo cáo cá nhân Nhóm 6 và xuất bản Word cùng PDF 11 trang.
 
 ---
 

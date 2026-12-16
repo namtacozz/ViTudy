@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { FileUp, Eye } from 'lucide-react';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransform } from '@/context/StudySpaceContext';
 import { DeskGrid } from './DeskGrid';
 import { PaperSheet } from '../objects/PaperSheet';
 import { BookSpread } from '../objects/BookSpread';
@@ -16,11 +16,6 @@ import { parseUploadedDocumentFile } from '@/services/OfficeParserService';
 export function InfiniteDesk() {
   const { 
     activeSpace, 
-    transform, 
-    panBy, 
-    zoomBy, 
-    rotateDeskBy,
-    resetDeskRotation,
     selectItem, 
     selectedItemId,
     addUploadedDocument,
@@ -30,9 +25,16 @@ export function InfiniteDesk() {
     isFocusNoticeVisible,
     triggerFocusNotice,
     exitFocusMode,
-    setTransform,
     fitAllToScreen
   } = useStudySpace();
+  const {
+    transform,
+    panBy,
+    zoomBy,
+    rotateDeskBy,
+    resetDeskRotation,
+    setTransform
+  } = useCanvasTransform();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -219,13 +221,17 @@ export function InfiniteDesk() {
     };
   }, []);
 
-  // Window pointer event listeners for 2-finger pinch-zoom/pan & 1-finger pan
+  // Window pointer event listeners for 2-finger pinch-zoom/pan & 1-finger pan (both RAF-coalesced)
   useEffect(() => {
     let rafId: number | null = null;
     let pendingFactor = 1;
     let pendingMid: { x: number; y: number } | null = null;
     let pendingDx = 0;
     let pendingDy = 0;
+
+    let panRafId: number | null = null;
+    let pendingPanDx = 0;
+    let pendingPanDy = 0;
 
     const handleWindowPointerMove = (e: PointerEvent) => {
       if (!activePointersRef.current.has(e.pointerId)) return;
@@ -292,12 +298,26 @@ export function InfiniteDesk() {
         return;
       }
 
-      // Single-finger or mouse canvas pan
+      // Single-finger or mouse canvas pan (RAF-coalesced to cap at 1 state update per frame)
       if (panStartRef.current && activePointersRef.current.size === 1) {
         const dx = e.clientX - panStartRef.current.x;
         const dy = e.clientY - panStartRef.current.y;
         panStartRef.current = { x: e.clientX, y: e.clientY };
-        panBy(dx, dy);
+        pendingPanDx += dx;
+        pendingPanDy += dy;
+
+        if (!panRafId) {
+          panRafId = requestAnimationFrame(() => {
+            panRafId = null;
+            const flushDx = pendingPanDx;
+            const flushDy = pendingPanDy;
+            pendingPanDx = 0;
+            pendingPanDy = 0;
+            if (flushDx !== 0 || flushDy !== 0) {
+              panBy(flushDx, flushDy);
+            }
+          });
+        }
       }
     };
 
@@ -312,6 +332,17 @@ export function InfiniteDesk() {
         const remaining = Array.from(activePointersRef.current.values())[0];
         panStartRef.current = { x: remaining.x, y: remaining.y };
       } else {
+        if (panRafId) {
+          cancelAnimationFrame(panRafId);
+          panRafId = null;
+        }
+        if (pendingPanDx !== 0 || pendingPanDy !== 0) {
+          const flushDx = pendingPanDx;
+          const flushDy = pendingPanDy;
+          pendingPanDx = 0;
+          pendingPanDy = 0;
+          panBy(flushDx, flushDy);
+        }
         setIsPanning(false);
         panStartRef.current = null;
       }
@@ -323,6 +354,7 @@ export function InfiniteDesk() {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (panRafId) cancelAnimationFrame(panRafId);
       window.removeEventListener('pointermove', handleWindowPointerMove);
       window.removeEventListener('pointerup', handleWindowPointerUp);
       window.removeEventListener('pointercancel', handleWindowPointerUp);
@@ -536,43 +568,48 @@ export function InfiniteDesk() {
         }}
       >
         {/* Render all Desk Items (with Viewport Culling optimization) */}
-        {activeSpace.items.map((item) => {
-          const isSelected = selectedItemId === item.id;
-          const isFocused = focusedItemId === item.id;
-          const isVisible =
-            isSelected ||
-            isFocused ||
-            isItemVisible(
-              {
-                x: item.x,
-                y: item.y,
-                width: item.width || (item.type === 'book' ? 980 : item.type === 'paper' ? 480 : 260),
-                height: item.height || (item.type === 'book' ? 640 : item.type === 'paper' ? 640 : 260),
-                rotation: item.rotation,
-              },
-              {
-                x: transform.x,
-                y: transform.y,
-                scale: transform.scale,
-                viewportW: typeof window !== 'undefined' ? window.innerWidth : 1920,
-                viewportH: typeof window !== 'undefined' ? window.innerHeight : 1080,
-              },
-              500
-            );
+        {(() => {
+          const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1920;
+          const viewportH = typeof window !== 'undefined' ? window.innerHeight : 1080;
+          const viewportInfo = {
+            x: transform.x,
+            y: transform.y,
+            scale: transform.scale,
+            viewportW,
+            viewportH,
+          };
+          return activeSpace.items.map((item) => {
+            const isSelected = selectedItemId === item.id;
+            const isFocused = focusedItemId === item.id;
+            const isVisible =
+              isSelected ||
+              isFocused ||
+              isItemVisible(
+                {
+                  x: item.x,
+                  y: item.y,
+                  width: item.width || (item.type === 'book' ? 980 : item.type === 'paper' ? 480 : 260),
+                  height: item.height || (item.type === 'book' ? 640 : item.type === 'paper' ? 640 : 260),
+                  rotation: item.rotation,
+                },
+                viewportInfo,
+                500
+              );
 
-          if (!isVisible) return null;
+            if (!isVisible) return null;
 
-          if (item.type === 'book') {
-            return <BookSpread key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'paper') {
-            return <PaperSheet key={item.id} item={item} isSelected={isSelected} />;
-          }
-          if (item.type === 'sticky_note') {
-            return <StickyNoteItem key={item.id} item={item} isSelected={isSelected} />;
-          }
-          return null;
-        })}
+            if (item.type === 'book') {
+              return <BookSpread key={item.id} item={item} isSelected={isSelected} />;
+            }
+            if (item.type === 'paper') {
+              return <PaperSheet key={item.id} item={item} isSelected={isSelected} />;
+            }
+            if (item.type === 'sticky_note') {
+              return <StickyNoteItem key={item.id} item={item} isSelected={isSelected} />;
+            }
+            return null;
+          });
+        })()}
 
         {/* Freehand Drawing & Highlighter Strokes Layer */}
         <DeskDrawingCanvas />

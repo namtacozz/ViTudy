@@ -1,7 +1,7 @@
 # 09_ISSUES_AND_TODO.md — Danh Sách Lỗi, Nợ Kỹ Thuật & Tồn Đọng ViTudy
 
-> **Commit Hash:** `Current Working Tree (Production Ready)`  
-> **Cập nhật lần cuối:** `2026-11-07`
+> **Commit Hash:** `372cd8c`
+> **Cập nhật lần cuối:** `2026-12-15`
 
 ---
 
@@ -21,3 +21,4 @@
 | `ISSUE-010` | **Cao** (Exam Sheet SRS 4.3) | [`src/components/objects/PaperSheet.tsx`](file:///F:/AppMaking/ViTudy/src/components/objects/PaperSheet.tsx) | Thiếu Tờ đề thi vật lý A4 có khoanh đáp án và chấm bài trực tiếp trên bàn. | Đã hiện thực hóa giao diện A4 Exam Sheet, nút "Nộp bài & Chấm điểm" kèm lời phê sư phạm. | **`RESOLVED`** |
 | `ISSUE-011` | **Trung bình** (Code Duplication) | [`BookSpread.tsx`](file:///F:/AppMaking/ViTudy/src/components/objects/BookSpread.tsx), [`PaperSheet.tsx`](file:///F:/AppMaking/ViTudy/src/components/objects/PaperSheet.tsx) | Trùng lặp thuật toán kéo thả và xoay tự do 360° bằng `Math.atan2`. | Đã trích xuất hook dùng chung `useDeskItemInteraction`. | **`RESOLVED`** |
 | `ISSUE-012` | **Nghiêm trọng** (Vẽ Thông Minh) | [`DeskDrawingCanvas.tsx`](file:///F:/AppMaking/ViTudy/src/components/canvas/DeskDrawingCanvas.tsx), [`smartShape.ts`](file:///F:/AppMaking/ViTudy/src/utils/smartShape.ts) | Vẽ hình vuông/tam giác ra hình giọt nước, hình tròn vẽ tay ra elip dẹt. | Khắc phục `pointsToSvgPath` vẽ đoạn thẳng `L` cho đa giác; thêm `countSharpCorners` và mở rộng `aspectRatio` hình tròn `0.65 - 1.55`. | **`RESOLVED`** |
+| `ISSUE-013` | **Trung bình** (ViToken) | [Inteline](../../src/components/modals/IntelineModal.tsx#L60), [Tóm tắt](../../src/components/modals/study-tools/SummaryTab.tsx#L50), [ai-chat](../../supabase/functions/ai-chat/index.ts#L419) | Giao diện kiểm tra số dư cố định 1 hoặc 2 ViToken, máy chủ tính theo mô hình. Với cấu hình khởi tạo GPT-4o mini giá 1, số dư 1 có thể bị chặn ở bước tóm tắt. | Đề xuất dùng chung bảng giá và thử các số dư sát ngưỡng. Chưa kiểm tra cấu hình triển khai. | **`OPEN`** |

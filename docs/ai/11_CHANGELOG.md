@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-16 19:03 — uncommitted
+- Task: Phủ khít trang ảnh tài liệu lên phần giấy sách/giấy đơn và tối ưu hiệu năng loại bỏ lag khi pan/zoom/kéo và khi có PDF.
+- Changed:
+  - `src/components/objects/BookSpread.tsx`: Trang có `.image` bỏ padding/header/footer thừa, nền `#ffffff`, ảnh `w-full h-full object-contain` (`decoding="async"`), giữ drag handles trên/dưới `h-8` và badge số trang gọn ở góc dưới; đồng bộ 4 mặt lật trang 3D; chỉ bật `perspective: '2000px'` khi `dragFlip` đang chạy.
+  - `src/components/objects/PaperSheet.tsx`: Trang thường có `.image` dùng `p-0`, ảnh phủ khít giấy, giữ header nổi khi hover và drag handles trên/dưới `h-7`.
+  - `src/context/StudySpaceContext.tsx`: Tách `CanvasTransformContext` và `CanvasTransformRefContext`, bỏ `transform` live state khỏi `StudySpaceContext.Provider` value, bọc `useCallback` + `useMemo`, tối ưu `persistSpacesToKeys` (1 lần `JSON.stringify`) và debounce autosave `1500ms` qua `requestIdleCallback`.
+  - `src/components/canvas/InfiniteDesk.tsx`, `Minimap.tsx`, `BottomRightToolkit.tsx`, `DeskDrawingInteractionLayer.tsx`, `VisualLinkThreads.tsx`, `src/hooks/useDeskItemInteraction.ts`, `src/hooks/useDeskItemInteraction.test.ts`: Chuyển sang `useCanvasTransform()` / `useCanvasTransformRef()`, coalesce single-pointer pan qua `requestAnimationFrame`, bỏ double `pointermove`+`mousemove` listeners.
+  - `src/components/canvas/DeskDrawingCanvas.tsx`: Không render SVG `10000×10000px` khi `strokes.length === 0`.
+- Verified by: `npx tsc --noEmit` (0 lỗi), `pnpm test` (26/26 files, 92/92 tests pass), `pnpm run build` (12/12 static pages pass), `pnpm run docs:index && pnpm run docs:check` (`[CHECK OK]`, 263 symbols), và kiểm tra trực tiếp trên trình duyệt tại `http://localhost:3000/?view=desk` (pan/zoom mượt, tải `test-a4.pdf` hiển thị 2 trang phủ khít 1:1 phần giấy sách, 0 lỗi console).
+- Open follow-ups: Không có.
+
 ## 2026-12-13 12:30 — main (Gia Cố Độ Ổn Định Phiên Học 10 Tiếng Toàn Ứng Dụng)
 - Task: Khắc phục toàn bộ lỗi P0/P1/P2 từ đợt kiểm toán 10 giờ sử dụng liên tục (autosave storm, kẹt Focus Mode, tạo vật thể trên bàn trống, rò rỉ RAM/timer/HTTP 400, bảo vệ xóa nhầm, portal, stale closure).
 - Changed:

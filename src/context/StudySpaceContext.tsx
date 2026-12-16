@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { DeskItem, StudySpace, CanvasTransform, PageContent, IntelineThread, DrawingStroke } from '@/types/studyspace';
 import { INITIAL_SPACES } from '@/data/mockSpaces';
 import { useAuth } from '@/hooks/useAuth';
@@ -26,7 +26,7 @@ interface StudySpaceContextType {
   activeSpaceId: string;
   activeSpace: StudySpace;
   threads: IntelineThread[];
-  transform: CanvasTransform;
+  transform?: CanvasTransform;
   selectedItemId: string | null;
   searchQuery: string;
   isPanLocked: boolean;
@@ -149,7 +149,19 @@ const DEFAULT_EMPTY_SPACE: StudySpace = {
   items: []
 };
 
+export interface CanvasTransformContextType {
+  transform: CanvasTransform;
+  setTransform: React.Dispatch<React.SetStateAction<CanvasTransform>>;
+  panBy: (dx: number, dy: number) => void;
+  zoomBy: (factor: number, originX?: number, originY?: number) => void;
+  rotateDeskBy: (deltaDegrees: number, originX?: number, originY?: number) => void;
+  resetDeskRotation: () => void;
+  resetView: () => void;
+}
+
 const StudySpaceContext = createContext<StudySpaceContextType | null>(null);
+const CanvasTransformContext = createContext<CanvasTransformContextType | null>(null);
+const CanvasTransformRefContext = createContext<React.MutableRefObject<CanvasTransform> | null>(null);
 
 export function StudySpaceProvider({ children }: { children: React.ReactNode }) {
   const { user, status, profile } = useAuth();
@@ -158,6 +170,8 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
   const [isLoaded, setIsLoaded] = useState(false);
   const [isSwitchingSpace, setIsSwitchingSpace] = useState(false);
   const [transform, setTransform] = useState<CanvasTransform>(DEFAULT_TRANSFORM);
+  const transformRef = useRef<CanvasTransform>(transform);
+  transformRef.current = transform;
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isPanLocked, setIsPanLocked] = useState(false);
@@ -171,6 +185,10 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
 
   // Focus Reading Mode state
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const focusedItemIdRef = useRef<string | null>(focusedItemId);
+  focusedItemIdRef.current = focusedItemId;
+  const isPanLockedRef = useRef<boolean>(isPanLocked);
+  isPanLockedRef.current = isPanLocked;
 
   // Khôi phục vị trí camera theo từng bàn học
   useEffect(() => {
@@ -205,7 +223,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
   const [isFocusNoticeVisible, setIsFocusNoticeVisible] = useState(false);
   const focusNoticeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const triggerFocusNotice = () => {
+  const triggerFocusNotice = useCallback(() => {
     setIsFocusNoticeVisible(true);
     if (focusNoticeTimeoutRef.current) {
       clearTimeout(focusNoticeTimeoutRef.current);
@@ -213,10 +231,10 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     focusNoticeTimeoutRef.current = setTimeout(() => {
       setIsFocusNoticeVisible(false);
     }, 3200);
-  };
+  }, []);
 
   const enterFocusMode = (itemId: string, itemX: number, itemY: number, width: number, height: number) => {
-    setPreFocusTransform({ ...transform });
+    setPreFocusTransform({ ...transformRef.current });
     setFocusedItemId(itemId);
     setIsFocusNoticeVisible(false);
 
@@ -460,10 +478,13 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     );
   };
 
-  // Helper lưu an toàn vào localStorage, tự động tước data:image dài nếu chạm ngưỡng 5MB QuotaExceededError
-  const persistSpacesSafely = useCallback((storageKey: string, spacesList: StudySpace[]) => {
+  // Helper lưu an toàn vào localStorage (chỉ stringify 1 lần cho nhiều key), tự động tước data:image dài nếu chạm ngưỡng 5MB QuotaExceededError
+  const persistSpacesToKeys = useCallback((storageKeys: string[], spacesList: StudySpace[]) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(spacesList));
+      const serialized = JSON.stringify(spacesList);
+      for (const key of storageKeys) {
+        localStorage.setItem(key, serialized);
+      }
     } catch {
       try {
         const compactSpaces = spacesList.map(sp => ({
@@ -477,7 +498,10 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
             ),
           })),
         }));
-        localStorage.setItem(storageKey, JSON.stringify(compactSpaces));
+        const serializedCompact = JSON.stringify(compactSpaces);
+        for (const key of storageKeys) {
+          localStorage.setItem(key, serializedCompact);
+        }
       } catch (err) {
         console.warn('localStorage đã đầy, không thể lưu thêm dữ liệu offline:', err);
       }
@@ -489,15 +513,15 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     try {
       const uId = user?.id;
       const userPrefix = uId ? `user_${uId}_` : 'guest_';
-      const actId = targetActiveId || activeSpaceId;
-      persistSpacesSafely(`${userPrefix}vitudy_spaces`, spacesList);
+      const actId = targetActiveId || activeSpaceIdRef.current;
+      const keys = uId ? [`${userPrefix}vitudy_spaces`] : [`${userPrefix}vitudy_spaces`, 'vitudy_spaces'];
+      persistSpacesToKeys(keys, spacesList);
       localStorage.setItem(`${userPrefix}vitudy_active_space_id`, actId);
       if (!uId) {
-        persistSpacesSafely('vitudy_spaces', spacesList);
         localStorage.setItem('vitudy_active_space_id', actId);
       }
     } catch {}
-  }, [user?.id, activeSpaceId, persistSpacesSafely]);
+  }, [user?.id, persistSpacesToKeys]);
 
   // Deep NFC normalization & binary sanitizer for persistent storage safety (preserves emojis for emoji stickers/notes)
   const normalizeNFC = (text: string) => (text ? sanitizeDocumentText(text).normalize('NFC') : '');
@@ -722,13 +746,13 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     const uId = user?.id;
     const userPrefix = uId ? `user_${uId}_` : 'guest_';
 
-    // 1. Lưu tức thì vào localStorage theo tài khoản
+    // 1. Lưu tức thì vào localStorage theo tài khoản (1 lần stringify)
     try {
-      persistSpacesSafely(`${userPrefix}vitudy_spaces`, spaces);
+      const keys = uId ? [`${userPrefix}vitudy_spaces`] : [`${userPrefix}vitudy_spaces`, 'vitudy_spaces'];
+      persistSpacesToKeys(keys, spaces);
       localStorage.setItem(`${userPrefix}vitudy_active_space_id`, activeSpaceId);
       localStorage.setItem(`${userPrefix}vitudy_strokes_${curSpace.id}`, JSON.stringify(strokes));
       if (!uId) {
-        persistSpacesSafely('vitudy_spaces', spaces);
         localStorage.setItem('vitudy_active_space_id', activeSpaceId);
       }
     } catch (err) {
@@ -768,7 +792,7 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
       }
       return true;
     }
-  }, [isLoaded, spaces, activeSpaceId, strokes, status, user?.id, persistSpacesSafely]);
+  }, [isLoaded, spaces, activeSpaceId, strokes, status, user?.id, persistSpacesToKeys]);
 
   const saveLatestRef = useRef(saveCurrentSpaceImmediately);
   useEffect(() => {
@@ -812,13 +836,30 @@ export function StudySpaceProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
-  // Debounce autosave khi thay đổi vật thể hoặc nét vẽ
+  // Debounce autosave khi thay đổi vật thể hoặc nét vẽ (đẩy sang requestIdleCallback để không khựng FPS)
   useEffect(() => {
     if (!isLoaded || isSwitchingSpace) return;
+    let idleId: number | null = null;
     const timer = setTimeout(() => {
-      saveLatestRef.current();
-    }, 800);
-    return () => clearTimeout(timer);
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(() => {
+          saveLatestRef.current();
+        }, { timeout: 2000 });
+      } else {
+        saveLatestRef.current();
+      }
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+    };
   }, [spaces, strokes, isLoaded, isSwitchingSpace]);
 
   const activeSpace = spaces.find(s => s.id === activeSpaceId) || spaces[0] || DEFAULT_EMPTY_SPACE;
@@ -1383,20 +1424,20 @@ Trong đó:
     return newId;
   };
 
-  const panBy = (dx: number, dy: number) => {
-    if (focusedItemId) {
+  const panBy = useCallback((dx: number, dy: number) => {
+    if (focusedItemIdRef.current) {
       triggerFocusNotice();
       return;
     }
-    if (isPanLocked) return;
+    if (isPanLockedRef.current) return;
     setTransform(prev => ({
       ...prev,
       x: Math.round(prev.x + dx),
       y: Math.round(prev.y + dy)
     }));
-  };
+  }, [triggerFocusNotice]);
 
-  const zoomBy = (factor: number, originX?: number, originY?: number) => {
+  const zoomBy = useCallback((factor: number, originX?: number, originY?: number) => {
     setTransform(prev => {
       const newScale = Math.min(Math.max(Number((prev.scale * factor).toFixed(3)), 0.4), 2.5);
       if (Math.abs(newScale - prev.scale) < 0.0005) return prev;
@@ -1409,14 +1450,14 @@ Trong đó:
       const newY = Math.round(originY - (originY - prev.y) * scaleChange);
       return { x: newX, y: newY, scale: newScale };
     });
-  };
+  }, []);
 
-  const rotateDeskBy = (deltaDegrees: number, originX?: number, originY?: number) => {
-    if (focusedItemId) {
+  const rotateDeskBy = useCallback((deltaDegrees: number, originX?: number, originY?: number) => {
+    if (focusedItemIdRef.current) {
       triggerFocusNotice();
       return;
     }
-    if (isPanLocked) return;
+    if (isPanLockedRef.current) return;
     setTransform(prev => {
       const curRot = prev.rotation || 0;
       let newRot = curRot + deltaDegrees;
@@ -1456,9 +1497,9 @@ Trong đó:
         rotation: Number(newRot.toFixed(2))
       };
     });
-  };
+  }, [triggerFocusNotice]);
 
-  const resetDeskRotation = () => {
+  const resetDeskRotation = useCallback(() => {
     setTransform(prev => {
       if (!prev.rotation) return prev;
       const curRot = prev.rotation;
@@ -1477,23 +1518,19 @@ Trong đó:
         rotation: 0
       };
     });
-  };
+  }, []);
 
-  const resetView = () => {
+  const resetView = useCallback(() => {
     setTransform(DEFAULT_TRANSFORM);
-  };
+  }, []);
 
-  const selectItem = (id: string | null) => {
-    setSelectedItemId(id);
-    if (id) bringToFront(id);
-  };
-
-  const bringToFront = (id: string) => {
+  const bringToFront = useCallback((id: string) => {
     setMaxZIndex(prev => {
       const nextZ = prev + 1;
+      const curActiveId = activeSpaceIdRef.current;
       setSpaces(sList =>
         sList.map(s => {
-          if (s.id !== activeSpaceId) return s;
+          if (s.id !== curActiveId) return s;
           return {
             ...s,
             items: s.items.map(item => (item.id === id ? { ...item, zIndex: nextZ } : item))
@@ -1502,12 +1539,18 @@ Trong đó:
       );
       return nextZ;
     });
-  };
+  }, []);
 
-  const updateItemPosition = (id: string, x: number, y: number) => {
+  const selectItem = useCallback((id: string | null) => {
+    setSelectedItemId(id);
+    if (id) bringToFront(id);
+  }, [bringToFront]);
+
+  const updateItemPosition = useCallback((id: string, x: number, y: number) => {
+    const curActiveId = activeSpaceIdRef.current;
     setSpaces(sList => {
       const nextList = sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
+        if (s.id !== curActiveId) return s;
         return {
           ...s,
           updatedAt: new Date().toISOString(),
@@ -1517,7 +1560,7 @@ Trong đó:
       syncLocal(nextList);
       return nextList;
     });
-  };
+  }, [syncLocal]);
 
   const updateDeskItem = (id: string, patch: Partial<DeskItem>) => {
     setSpaces(sList => {
@@ -1765,12 +1808,13 @@ Trong đó:
     );
   };
 
-  const setItemRotation = (id: string, rotation: number) => {
+  const setItemRotation = useCallback((id: string, rotation: number) => {
     const normalized = ((rotation % 360) + 360) % 360;
     const finalRot = normalized > 180 ? normalized - 360 : normalized;
+    const curActiveId = activeSpaceIdRef.current;
     setSpaces(sList =>
       sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
+        if (s.id !== curActiveId) return s;
         return {
           ...s,
           items: s.items.map(item =>
@@ -1779,12 +1823,13 @@ Trong đó:
         };
       })
     );
-  };
+  }, []);
 
-  const turnBookPage = (id: string, direction: 'prev' | 'next', maxPages?: number) => {
+  const turnBookPage = useCallback((id: string, direction: 'prev' | 'next', maxPages?: number) => {
+    const curActiveId = activeSpaceIdRef.current;
     setSpaces(sList =>
       sList.map(s => {
-        if (s.id !== activeSpaceId) return s;
+        if (s.id !== curActiveId) return s;
         return {
           ...s,
           items: s.items.map(item => {
@@ -1801,7 +1846,7 @@ Trong đó:
         };
       })
     );
-  };
+  }, []);
 
   const setBookPage = (id: string, pageIndex: number) => {
     setSpaces(sList =>
@@ -2034,9 +2079,10 @@ Trong đó:
     if (targetX === undefined || targetY === undefined) {
       const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      const centerX = (-transform.x + (viewW / 2)) / curScale - (w / 2);
-      const centerY = (-transform.y + (viewH / 2)) / curScale - (h / 2);
+      const curT = transformRef.current;
+      const curScale = curT.scale || 1;
+      const centerX = (-curT.x + (viewW / 2)) / curScale - (w / 2);
+      const centerY = (-curT.y + (viewH / 2)) / curScale - (h / 2);
       const jitterX = Math.round(Math.random() * 40 - 20);
       const jitterY = Math.round(Math.random() * 40 - 20);
       targetX = Math.round(centerX + jitterX);
@@ -2131,9 +2177,10 @@ Trong đó:
     if (targetX === undefined || targetY === undefined) {
       const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const viewH = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const curScale = transform.scale || 1;
-      targetX = Math.round((-transform.x + (viewW / 2)) / curScale - (w / 2));
-      targetY = Math.round((-transform.y + (viewH / 2)) / curScale - (h / 2));
+      const curT = transformRef.current;
+      const curScale = curT.scale || 1;
+      targetX = Math.round((-curT.x + (viewW / 2)) / curScale - (w / 2));
+      targetY = Math.round((-curT.y + (viewH / 2)) / curScale - (h / 2));
     }
 
     const defaultPages = [
@@ -2213,11 +2260,12 @@ Trong đó:
 
     const viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const viewH = typeof window !== 'undefined' ? window.innerHeight : 720;
-    const curScale = transform.scale || 1;
+    const curT = transformRef.current;
+    const curScale = curT.scale || 1;
     const itemW = type === 'book' ? 980 : 480;
     const itemH = type === 'book' ? 640 : 620;
-    const centerX = Math.round((-transform.x + viewW / 2) / curScale - itemW / 2 + (Math.random() * 40 - 20));
-    const centerY = Math.round((-transform.y + viewH / 2) / curScale - itemH / 2 + (Math.random() * 40 - 20));
+    const centerX = Math.round((-curT.x + viewW / 2) / curScale - itemW / 2 + (Math.random() * 40 - 20));
+    const centerY = Math.round((-curT.y + viewH / 2) / curScale - itemH / 2 + (Math.random() * 40 - 20));
 
     const newItem: DeskItem = {
       id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `doc-${Date.now()}`,
@@ -2487,105 +2535,159 @@ Trong đó:
     setIsPanLocked(prev => !prev);
   };
 
+  const transformContextValue = useMemo<CanvasTransformContextType>(() => ({
+    transform,
+    setTransform,
+    panBy,
+    zoomBy,
+    rotateDeskBy,
+    resetDeskRotation,
+    resetView,
+  }), [transform, panBy, zoomBy, rotateDeskBy, resetDeskRotation, resetView]);
+
+  const isDeskReady = isLoaded && !isSwitchingSpace;
+  const threads = activeSpace.threads || [];
+  const currentActiveStroke = activeStrokeStore.getStroke();
+
+  const spaceContextValue = useMemo<StudySpaceContextType>(() => ({
+    spaces,
+    activeSpaceId,
+    activeSpace,
+    selectedItemId,
+    searchQuery,
+    isPanLocked,
+    focusedItemId,
+    isFocusNoticeVisible,
+    enterFocusMode,
+    exitFocusMode,
+    triggerFocusNotice,
+    switchSpace,
+    toggleStarSpace,
+    createSpace,
+    createSpaceFromTemplate,
+    deleteSpace,
+    deleteSpaces,
+    renameSpace,
+    duplicateSpace,
+    setTransform,
+    panBy,
+    zoomBy,
+    rotateDeskBy,
+    resetDeskRotation,
+    resetView,
+    selectItem,
+    updateItemPosition,
+    updateDeskItem,
+    updateItemDimensions,
+    updateItemRotation,
+    updateItemTitle,
+    updateItemPageText,
+    setItemRotation,
+    bringToFront,
+    turnBookPage,
+    setBookPage,
+    combineIntoBinder,
+    detachPageFromBinder,
+    convertPaperToBook,
+    addPageToBook,
+    updateStickyNoteText,
+    updateStickyNoteColor,
+    updateBookCoverColor,
+    updateStickyNoteTextAlign,
+    updateStickyNoteIsBold,
+    tidyUpDesk,
+    fitAllToScreen,
+    addStickyNote,
+    addBook,
+    addUploadedDocument,
+    addMarketItemToSpace,
+    addExamSheet,
+    updateExamAnswer,
+    gradeExam,
+    resetExam,
+    removeDeskItem,
+    setSearchQuery,
+    togglePanLock,
+    activeTool,
+    setActiveTool,
+    penColor,
+    setPenColor,
+    penWidthLevel,
+    setPenWidthLevel,
+    stickyCreationColor,
+    setStickyCreationColor,
+    stickyCreationTemplate,
+    setStickyCreationTemplate,
+    strokes,
+    currentStroke: currentActiveStroke,
+    startStroke,
+    appendPoint,
+    finishStroke,
+    cancelStroke,
+    isFingerDrawingEnabled,
+    setIsFingerDrawingEnabled,
+    addStroke,
+    undoStroke,
+    redoStroke,
+    redoStack,
+    clearStrokes,
+    removeStrokeById,
+    removeStrokesInBox,
+    updateThreadSourceOffset,
+    threads,
+    addIntelineThread,
+    isViewRotateMode,
+    setIsViewRotateMode,
+    saveStatus,
+    saveCurrentSpaceImmediately,
+    isDeskReady
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [
+    spaces,
+    activeSpaceId,
+    activeSpace,
+    selectedItemId,
+    searchQuery,
+    isPanLocked,
+    focusedItemId,
+    isFocusNoticeVisible,
+    activeTool,
+    penColor,
+    penWidthLevel,
+    stickyCreationColor,
+    stickyCreationTemplate,
+    strokes,
+    currentActiveStroke,
+    isFingerDrawingEnabled,
+    redoStack,
+    threads,
+    isViewRotateMode,
+    saveStatus,
+    isDeskReady,
+    saveCurrentSpaceImmediately,
+    deleteSpaces,
+    renameSpace,
+    panBy,
+    zoomBy,
+    rotateDeskBy,
+    resetDeskRotation,
+    resetView,
+    selectItem,
+    bringToFront,
+    updateItemPosition,
+    setItemRotation,
+    turnBookPage,
+    triggerFocusNotice,
+  ]);
+
   return (
-    <StudySpaceContext.Provider
-      value={{
-        spaces,
-        activeSpaceId,
-        activeSpace,
-        transform,
-        selectedItemId,
-        searchQuery,
-        isPanLocked,
-        focusedItemId,
-        isFocusNoticeVisible,
-        enterFocusMode,
-        exitFocusMode,
-        triggerFocusNotice,
-        switchSpace,
-        toggleStarSpace,
-        createSpace,
-        createSpaceFromTemplate,
-        deleteSpace,
-        deleteSpaces,
-        renameSpace,
-        duplicateSpace,
-        setTransform,
-        panBy,
-        zoomBy,
-        rotateDeskBy,
-        resetDeskRotation,
-        resetView,
-        selectItem,
-        updateItemPosition,
-        updateDeskItem,
-        updateItemDimensions,
-        updateItemRotation,
-        updateItemTitle,
-        updateItemPageText,
-        setItemRotation,
-        bringToFront,
-        turnBookPage,
-        setBookPage,
-        combineIntoBinder,
-        detachPageFromBinder,
-        convertPaperToBook,
-        addPageToBook,
-        updateStickyNoteText,
-        updateStickyNoteColor,
-        updateBookCoverColor,
-        updateStickyNoteTextAlign,
-        updateStickyNoteIsBold,
-        tidyUpDesk,
-        fitAllToScreen,
-        addStickyNote,
-        addBook,
-        addUploadedDocument,
-        addMarketItemToSpace,
-        addExamSheet,
-        updateExamAnswer,
-        gradeExam,
-        resetExam,
-        removeDeskItem,
-        setSearchQuery,
-        togglePanLock,
-        activeTool,
-        setActiveTool,
-        penColor,
-        setPenColor,
-        penWidthLevel,
-        setPenWidthLevel,
-        stickyCreationColor,
-        setStickyCreationColor,
-        stickyCreationTemplate,
-        setStickyCreationTemplate,
-        strokes,
-        currentStroke: activeStrokeStore.getStroke(),
-        startStroke,
-        appendPoint,
-        finishStroke,
-        cancelStroke,
-        isFingerDrawingEnabled,
-        setIsFingerDrawingEnabled,
-        addStroke,
-        undoStroke,
-        redoStroke,
-        redoStack,
-        clearStrokes,
-        removeStrokeById,
-        removeStrokesInBox,
-        updateThreadSourceOffset,
-        threads: activeSpace.threads || [],
-        addIntelineThread,
-        isViewRotateMode,
-        setIsViewRotateMode,
-        saveStatus,
-        saveCurrentSpaceImmediately,
-        isDeskReady: isLoaded && !isSwitchingSpace
-      }}
-    >
-      {children}
-    </StudySpaceContext.Provider>
+    <CanvasTransformRefContext.Provider value={transformRef}>
+      <CanvasTransformContext.Provider value={transformContextValue}>
+        <StudySpaceContext.Provider value={spaceContextValue}>
+          {children}
+        </StudySpaceContext.Provider>
+      </CanvasTransformContext.Provider>
+    </CanvasTransformRefContext.Provider>
   );
 }
 
@@ -2595,4 +2697,16 @@ export function useStudySpace() {
     throw new Error('useStudySpace must be used within a StudySpaceProvider');
   }
   return context;
+}
+
+export function useCanvasTransform() {
+  const context = useContext(CanvasTransformContext);
+  if (!context) {
+    throw new Error('useCanvasTransform must be used within a StudySpaceProvider');
+  }
+  return context;
+}
+
+export function useCanvasTransformRef() {
+  return useContext(CanvasTransformRefContext);
 }

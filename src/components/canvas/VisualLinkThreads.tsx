@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransformRef } from '@/context/StudySpaceContext';
 
 export const VisualLinkThreads = React.memo(function VisualLinkThreads() {
-  const { activeSpace, threads, transform, updateThreadSourceOffset } = useStudySpace();
-
-  const transformRef = useRef(transform);
-  transformRef.current = transform;
+  const { activeSpace, threads, updateThreadSourceOffset } = useStudySpace();
+  const transformRef = useCanvasTransformRef();
 
   const [draggingPin, setDraggingPin] = useState<{
     threadId: string;
@@ -31,7 +29,7 @@ export const VisualLinkThreads = React.memo(function VisualLinkThreads() {
       const cur = dragRef.current;
       if (!cur) return;
 
-      const currentScale = transformRef.current.scale || 1;
+      const currentScale = transformRef?.current?.scale || 1;
       const deltaX = (e.clientX - cur.startClientX) / currentScale;
       const deltaY = (e.clientY - cur.startClientY) / currentScale;
 

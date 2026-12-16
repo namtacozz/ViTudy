@@ -89,6 +89,7 @@ const CompletedDeskStrokes = React.memo(function CompletedDeskStrokes({
 }: {
   strokes: DrawingStroke[];
 }) {
+  if (strokes.length === 0) return null;
   return (
     <svg 
       className="absolute inset-0 pointer-events-none z-10 overflow-visible"

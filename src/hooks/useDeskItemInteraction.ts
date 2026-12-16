@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useCallback } from 'react';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransformRef } from '@/context/StudySpaceContext';
 
 interface UseDeskItemInteractionProps {
   itemId: string;
@@ -23,12 +23,16 @@ export function useDeskItemInteraction({
   onDropCheck,
 }: UseDeskItemInteractionProps) {
   const { 
-    transform, 
+    transform: legacyTransform,
     updateItemPosition, 
     setItemRotation, 
     selectItem, 
     bringToFront 
   } = useStudySpace();
+  const transformRef = useCanvasTransformRef();
+  const getTransform = useCallback(() => {
+    return transformRef?.current ?? legacyTransform ?? { x: 0, y: 0, scale: 1, rotation: 0 };
+  }, [transformRef, legacyTransform]);
 
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{
@@ -91,15 +95,16 @@ export function useDeskItemInteraction({
     let rafId: number | null = null;
 
     const updateMove = (clientX: number, clientY: number) => {
+      const curT = getTransform();
       const deltaScreenX = clientX - dragRef.current.startX;
       const deltaScreenY = clientY - dragRef.current.startY;
 
-      const deskRad = (-(transform.rotation || 0) * Math.PI) / 180;
+      const deskRad = (-(curT.rotation || 0) * Math.PI) / 180;
       const unrotDx = deltaScreenX * Math.cos(deskRad) - deltaScreenY * Math.sin(deskRad);
       const unrotDy = deltaScreenX * Math.sin(deskRad) + deltaScreenY * Math.cos(deskRad);
 
-      const deltaCanvasX = unrotDx / transform.scale;
-      const deltaCanvasY = unrotDy / transform.scale;
+      const deltaCanvasX = unrotDx / curT.scale;
+      const deltaCanvasY = unrotDy / curT.scale;
 
       const newX = Math.round(dragRef.current.initialItemX + deltaCanvasX);
       const newY = Math.round(dragRef.current.initialItemY + deltaCanvasY);
@@ -131,6 +136,8 @@ export function useDeskItemInteraction({
       }
     };
 
+    const usePointerEvents = pointerId !== null && pointerId !== undefined && typeof window !== 'undefined' && 'PointerEvent' in window;
+
     const handlePointerUp = () => {
       if (rafId) {
         cancelAnimationFrame(rafId);
@@ -142,13 +149,16 @@ export function useDeskItemInteraction({
         } catch (err) {}
       }
       setIsDragging(false);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      if (usePointerEvents) {
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
+      } else {
+        window.removeEventListener('mousemove', handlePointerMove);
+        window.removeEventListener('mouseup', handlePointerUp);
+      }
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handlePointerUp);
-      window.removeEventListener('mousemove', handlePointerMove);
-      window.removeEventListener('mouseup', handlePointerUp);
 
       updateItemPosition(itemId, dragRef.current.latestX, dragRef.current.latestY);
       if (onDropCheck) {
@@ -156,14 +166,17 @@ export function useDeskItemInteraction({
       }
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: false });
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
+    if (usePointerEvents) {
+      window.addEventListener('pointermove', handlePointerMove, { passive: false });
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+    } else {
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+    }
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', handlePointerUp);
-    window.addEventListener('mousemove', handlePointerMove);
-    window.addEventListener('mouseup', handlePointerUp);
-  }, [itemId, itemX, itemY, transform.scale, transform.rotation, bringToFront, selectItem, updateItemPosition, onDropCheck]);
+  }, [itemId, itemX, itemY, getTransform, bringToFront, selectItem, updateItemPosition, onDropCheck]);
 
   // Continuous 360 rotation handle (Mobile Touch & Pointer & Mouse Unified)
   const handleRotatePointerDown = useCallback((e: React.PointerEvent | React.MouseEvent) => {
@@ -190,15 +203,16 @@ export function useDeskItemInteraction({
       } catch (err) {}
     }
 
+    const curT = getTransform();
     const itemWorldCenterX = itemX + width / 2;
     const itemWorldCenterY = itemY + height / 2;
-    const deskRad = ((transform.rotation || 0) * Math.PI) / 180;
-    const scaledX = itemWorldCenterX * transform.scale;
-    const scaledY = itemWorldCenterY * transform.scale;
+    const deskRad = ((curT.rotation || 0) * Math.PI) / 180;
+    const scaledX = itemWorldCenterX * curT.scale;
+    const scaledY = itemWorldCenterY * curT.scale;
     const rotScaledX = scaledX * Math.cos(deskRad) - scaledY * Math.sin(deskRad);
     const rotScaledY = scaledX * Math.sin(deskRad) + scaledY * Math.cos(deskRad);
-    const itemCenterX = rotScaledX + transform.x;
-    const itemCenterY = rotScaledY + transform.y;
+    const itemCenterX = rotScaledX + curT.x;
+    const itemCenterY = rotScaledY + curT.y;
 
     const startPointerAngle = Math.atan2(e.clientY - itemCenterY, e.clientX - itemCenterX) * (180 / Math.PI);
     const startItemRotation = rotation;
@@ -236,6 +250,8 @@ export function useDeskItemInteraction({
       }
     };
 
+    const usePointerEvents = pointerId !== null && pointerId !== undefined && typeof window !== 'undefined' && 'PointerEvent' in window;
+
     const handlePointerUp = () => {
       if (rafId) {
         cancelAnimationFrame(rafId);
@@ -246,23 +262,29 @@ export function useDeskItemInteraction({
           targetEl.releasePointerCapture(pointerId);
         } catch (err) {}
       }
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      if (usePointerEvents) {
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
+      } else {
+        window.removeEventListener('mousemove', handlePointerMove);
+        window.removeEventListener('mouseup', handlePointerUp);
+      }
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handlePointerUp);
-      window.removeEventListener('mousemove', handlePointerMove);
-      window.removeEventListener('mouseup', handlePointerUp);
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: false });
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
+    if (usePointerEvents) {
+      window.addEventListener('pointermove', handlePointerMove, { passive: false });
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+    } else {
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+    }
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', handlePointerUp);
-    window.addEventListener('mousemove', handlePointerMove);
-    window.addEventListener('mouseup', handlePointerUp);
-  }, [itemId, itemX, itemY, width, height, rotation, transform.scale, transform.rotation, transform.x, transform.y, bringToFront, selectItem, setItemRotation]);
+  }, [itemId, itemX, itemY, width, height, rotation, getTransform, bringToFront, selectItem, setItemRotation]);
 
   const handleRotateDoubleClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     e.stopPropagation();

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransform } from '@/context/StudySpaceContext';
 import { X } from 'lucide-react';
 
 interface MinimapProps {
@@ -10,7 +10,8 @@ interface MinimapProps {
 }
 
 export const Minimap = React.memo(function Minimap({ isVisible = true, onClose }: MinimapProps) {
-  const { activeSpace, transform, setTransform } = useStudySpace();
+  const { activeSpace } = useStudySpace();
+  const { transform, setTransform } = useCanvasTransform();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isNavigating, setIsNavigating] = useState(false);
 

@@ -263,7 +263,7 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
           textRendering: 'geometricPrecision',
           WebkitFontSmoothing: 'antialiased'
         }}
-        className={`w-full h-full rounded-sm p-5 shadow-md flex flex-col justify-between border border-slate-300 relative overflow-hidden font-sans ${
+        className={`w-full h-full rounded-sm ${!isExam && activePage.image ? 'p-0' : 'p-5'} shadow-md flex flex-col justify-between border border-slate-300 relative overflow-hidden font-sans ${
           isExam ? 'border-t-4 border-t-slate-800' : ''
         }`}
       >
@@ -500,6 +500,107 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
               )}
             </div>
           </div>
+        ) : activePage.image ? (
+          /* ================= FULL-BLEED IMAGE PAPER SHEET ================= */
+          <div className="relative flex-1 w-full h-full flex flex-col overflow-hidden bg-white">
+            {/* Floating Header Overlay (Drag handle & Click-to-Edit Title) */}
+            <div 
+              onMouseDown={handleMouseDown}
+              className="absolute top-0 inset-x-0 z-20 px-3 py-1.5 bg-white/85 backdrop-blur-xs border-b border-stone-200/70 flex items-center justify-between cursor-grab active:cursor-grabbing select-none opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+            >
+              <div 
+                className="flex items-center gap-1.5 overflow-hidden flex-1 mr-2" 
+                onMouseDown={(e) => {
+                  if (isEditingTitle) e.stopPropagation();
+                }}
+              >
+                <span className="w-2 h-2 rounded-full bg-slate-800 flex-shrink-0" />
+                {isEditingTitle ? (
+                  <input
+                    autoFocus
+                    value={titleInput}
+                    onChange={(e) => setTitleInput(e.target.value)}
+                    onBlur={handleSaveTitle}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSaveTitle();
+                      if (e.key === 'Escape') {
+                        setTitleInput(cleanTitle);
+                        setIsEditingTitle(false);
+                      }
+                    }}
+                    className="text-xs font-bold text-stone-900 bg-stone-100 px-1.5 py-0.5 rounded outline-none border border-stone-300 w-full"
+                  />
+                ) : (
+                  <div 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsEditingTitle(true);
+                    }}
+                    title="Bấm để đổi tên tài liệu"
+                    className="flex items-center gap-1.5 group/editTitle cursor-pointer truncate"
+                  >
+                    <span className="text-xs font-bold text-stone-800 tracking-tight truncate group-hover/editTitle:text-[#E0562D]">
+                      {cleanTitle}
+                    </span>
+                    <Pencil className="w-2.5 h-2.5 text-stone-400 group-hover/editTitle:text-[#E0562D] opacity-0 group-hover/editTitle:opacity-100 transition-opacity flex-shrink-0" />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Always-active invisible top/bottom drag handles */}
+            <div
+              onMouseDown={handleMouseDown}
+              className="absolute top-0 inset-x-0 h-7 z-10 cursor-grab active:cursor-grabbing select-none"
+              title="Kéo để di chuyển tờ giấy"
+            />
+
+            {/* OCR Mode Toggle if text is available */}
+            {activePage.text && (
+              <button
+                type="button"
+                onClick={() => setShowOcrText(!showOcrText)}
+                title={showOcrText ? "Chuyển sang xem ảnh gốc" : "Xem văn bản đã trích xuất (OCR)"}
+                className="absolute top-2 right-2 z-30 px-2 py-0.5 rounded-md bg-white/90 border border-slate-200 shadow-2xs text-[10px] font-bold text-slate-700 hover:text-[#E0562D] hover:bg-white flex items-center gap-1 transition-all cursor-pointer"
+              >
+                {showOcrText ? (
+                  <>
+                    <ImageIcon className="w-3 h-3 text-slate-500" />
+                    <span>Xem ảnh</span>
+                  </>
+                ) : (
+                  <>
+                    <ScanText className="w-3 h-3 text-[#E0562D]" />
+                    <span>Xem chữ</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {showOcrText && activePage.text ? (
+              <div 
+                onMouseDown={(e) => e.stopPropagation()}
+                style={{ textRendering: 'geometricPrecision', WebkitFontSmoothing: 'antialiased' }}
+                className={`${dynamicFontSize} text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 overflow-y-auto no-scrollbar p-5 pt-9 w-full h-full cursor-text select-text`}
+              >
+                <MathRenderer content={activePage.text} />
+              </div>
+            ) : (
+              <img
+                src={activePage.image}
+                alt={activePage.title || 'Trang tài liệu'}
+                decoding="async"
+                className="w-full h-full object-contain pointer-events-none select-none"
+                draggable={false}
+              />
+            )}
+
+            <div
+              onMouseDown={handleMouseDown}
+              className="absolute bottom-0 inset-x-0 h-7 z-10 cursor-grab active:cursor-grabbing select-none"
+              title="Kéo để di chuyển tờ giấy"
+            />
+          </div>
         ) : (
           /* ================= REGULAR DOCUMENT SINGLE PAPER SHEET ================= */
           <div className="flex-1 flex flex-col justify-between overflow-hidden">
@@ -555,57 +656,14 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                 </h4>
               )}
 
-              {/* Reading Text Layer (or PDF Rendered Page Image / OCR Layer) */}
-              {activePage.image ? (
-                <div className="relative flex-1 w-full h-full min-h-0 flex flex-col items-center justify-center overflow-hidden bg-white/70 rounded">
-                  {/* OCR Mode Toggle if text is available */}
-                  {activePage.text && (
-                    <button
-                      type="button"
-                      onClick={() => setShowOcrText(!showOcrText)}
-                      title={showOcrText ? "Chuyển sang xem ảnh gốc" : "Xem văn bản đã trích xuất (OCR)"}
-                      className="absolute top-1.5 right-1.5 z-10 px-2 py-0.5 rounded-md bg-white/90 border border-slate-200 shadow-2xs text-[10px] font-bold text-slate-700 hover:text-[#E0562D] hover:bg-white flex items-center gap-1 transition-all cursor-pointer"
-                    >
-                      {showOcrText ? (
-                        <>
-                          <ImageIcon className="w-3 h-3 text-slate-500" />
-                          <span>Xem ảnh</span>
-                        </>
-                      ) : (
-                        <>
-                          <ScanText className="w-3 h-3 text-[#E0562D]" />
-                          <span>Xem chữ</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-
-                  {showOcrText && activePage.text ? (
-                    <div 
-                      onMouseDown={(e) => e.stopPropagation()}
-                      style={{ textRendering: 'geometricPrecision', WebkitFontSmoothing: 'antialiased' }}
-                      className={`${dynamicFontSize} text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 overflow-y-auto no-scrollbar p-2 w-full h-full cursor-text select-text`}
-                    >
-                      <MathRenderer content={activePage.text} />
-                    </div>
-                  ) : (
-                    <img
-                      src={activePage.image}
-                      alt={activePage.title || 'Trang tài liệu'}
-                      className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                      draggable={false}
-                    />
-                  )}
-                </div>
-              ) : (
-                <div 
-                  onMouseDown={(e) => e.stopPropagation()}
-                  style={{ textRendering: 'geometricPrecision', WebkitFontSmoothing: 'antialiased' }}
-                  className={`${dynamicFontSize} text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 overflow-hidden flex-1 cursor-text select-text`}
-                >
-                  <MathRenderer content={activePage.text} />
-                </div>
-              )}
+              {/* Reading Text Layer */}
+              <div 
+                onMouseDown={(e) => e.stopPropagation()}
+                style={{ textRendering: 'geometricPrecision', WebkitFontSmoothing: 'antialiased' }}
+                className={`${dynamicFontSize} text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 overflow-hidden flex-1 cursor-text select-text`}
+              >
+                <MathRenderer content={activePage.text} />
+              </div>
             </div>
 
             {/* Paper Sheet Footer (Drag Handle & WCAG-compliant Contrast) */}
@@ -613,7 +671,7 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
               onMouseDown={handleMouseDown}
               className="pt-2 border-t border-stone-200 mt-2 flex items-center justify-between text-[10px] text-slate-600 font-semibold font-mono select-none cursor-grab active:cursor-grabbing"
             >
-              <span>{activePage.image ? 'Ảnh · 1 trang' : 'Tài liệu · 1 trang'}</span>
+              <span>Tài liệu · 1 trang</span>
               <span className="text-[9px] text-slate-400">Trang 1/1</span>
             </div>
           </div>

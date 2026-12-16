@@ -358,6 +358,8 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
     window.addEventListener('mouseup', handleMouseUp);
   }, [rightPageIndex, leftPageIndex, totalPages, turnBookPage, item.id]);
 
+  const isLeftImage = Boolean(underneathLeftLeaf?.image);
+  const isRightImage = Boolean(underneathRightLeaf?.image);
   const cleanTitle = item.title.replace(/^Sổ tổng hợp:\s*/i, '');
 
   return (
@@ -612,7 +614,7 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
           {/* ================= INNER PAGES CONTAINER (Z-20: OVERLAPS BOOKMARK TABS) ================= */}
           <div 
             className="w-full h-full rounded-xl flex relative overflow-visible shadow-inner bg-[#fdfbf7] z-20"
-            style={{ perspective: '2000px' }}
+            style={dragFlip ? { perspective: '2000px' } : undefined}
           >
             {/* Spine Shadow & Crease Effect — CONFINED ONLY INSIDE THE PAPER CONTAINER */}
             <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-10 pointer-events-none z-20 bg-gradient-to-r from-black/15 via-black/35 to-black/15" />
@@ -620,11 +622,38 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
 
             {/* ================= LEFT PAGE ================= */}
             <div 
-              style={{ backgroundColor: '#fdfbf7', color: '#0f172a' }}
-              className="flex-1 rounded-l-md p-7 pr-8 flex flex-col justify-between shadow-inner relative border-r border-stone-300/80 overflow-hidden paper-texture book-page font-sans group/page"
+              style={{ backgroundColor: isLeftImage ? '#ffffff' : '#fdfbf7', color: '#0f172a' }}
+              className={clsx(
+                "flex-1 rounded-l-md flex flex-col justify-between shadow-inner relative border-r border-stone-300/80 overflow-hidden paper-texture book-page font-sans group/page",
+                isLeftImage ? "p-0" : "p-7 pr-8"
+              )}
               onMouseUp={(e) => handlePageMouseUp(underneathLeftLeaf?.pageNumber || leftPageIndex + 1, e)}
             >
               {underneathLeftLeaf ? (
+                isLeftImage ? (
+                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-white">
+                    <div
+                      onMouseDown={handleMouseDown}
+                      className="absolute top-0 inset-x-0 h-8 z-20 cursor-grab active:cursor-grabbing select-none"
+                      title="Kéo để di chuyển sách"
+                    />
+                    <img
+                      src={underneathLeftLeaf.image}
+                      alt={`Trang ${underneathLeftLeaf.pageNumber}`}
+                      decoding="async"
+                      className="w-full h-full object-contain pointer-events-none select-none"
+                      draggable={false}
+                    />
+                    <div
+                      onMouseDown={handleMouseDown}
+                      className="absolute bottom-0 inset-x-0 h-8 z-20 cursor-grab active:cursor-grabbing select-none"
+                      title="Kéo để di chuyển sách"
+                    />
+                    <span className="absolute bottom-2 left-3 z-20 pointer-events-none select-none text-[11px] font-mono font-semibold text-stone-500/85 bg-white/80 px-1.5 py-0.5 rounded">
+                      {underneathLeftLeaf.pageNumber}
+                    </span>
+                  </div>
+                ) : (
                 <div className="flex-1 flex flex-col justify-between overflow-hidden">
                   <div className="flex-1 flex flex-col overflow-hidden">
                     {/* Chapter Header (Drag handle) */}
@@ -638,24 +667,13 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                       </span>
                     </div>
 
-                    {/* Page Body Text or PDF Rendered Page Image */}
-                    {underneathLeftLeaf.image ? (
-                      <div className="relative flex-1 w-full h-full min-h-0 flex items-center justify-center overflow-hidden bg-white/70 rounded p-1 mb-1">
-                        <img
-                          src={underneathLeftLeaf.image}
-                          alt={`Trang ${underneathLeftLeaf.pageNumber}`}
-                          className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                          draggable={false}
-                        />
-                      </div>
-                    ) : (
-                      <div 
-                        onMouseDown={(e) => e.stopPropagation()}
-                        className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 flex-1 overflow-y-auto no-scrollbar cursor-text select-text"
-                      >
-                        <MathRenderer content={underneathLeftLeaf.text} />
-                      </div>
-                    )}
+                    {/* Page Body Text */}
+                    <div 
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 flex-1 overflow-y-auto no-scrollbar cursor-text select-text"
+                    >
+                      <MathRenderer content={underneathLeftLeaf.text} />
+                    </div>
                   </div>
 
                   {/* Left Page Footer (Drag handle): Only Page Number in Bottom-Left Corner */}
@@ -666,6 +684,7 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                     {underneathLeftLeaf.pageNumber}
                   </div>
                 </div>
+                )
               ) : (
                 <div className="flex items-center justify-center h-full text-stone-400 text-xs italic font-sans">
                   Trang trống
@@ -688,11 +707,38 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
 
             {/* ================= RIGHT PAGE ================= */}
             <div 
-              style={{ backgroundColor: '#fdfbf7', color: '#0f172a' }}
-              className="flex-1 rounded-r-md p-7 pl-8 flex flex-col justify-between shadow-inner relative border-l border-stone-300/80 overflow-hidden paper-texture book-page font-sans group/page"
+              style={{ backgroundColor: isRightImage ? '#ffffff' : '#fdfbf7', color: '#0f172a' }}
+              className={clsx(
+                "flex-1 rounded-r-md flex flex-col justify-between shadow-inner relative border-l border-stone-300/80 overflow-hidden paper-texture book-page font-sans group/page",
+                isRightImage ? "p-0" : "p-7 pl-8"
+              )}
               onMouseUp={(e) => handlePageMouseUp(underneathRightLeaf?.pageNumber || rightPageIndex + 1, e)}
             >
               {underneathRightLeaf ? (
+                isRightImage ? (
+                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-white">
+                    <div
+                      onMouseDown={handleMouseDown}
+                      className="absolute top-0 inset-x-0 h-8 z-20 cursor-grab active:cursor-grabbing select-none"
+                      title="Kéo để di chuyển sách"
+                    />
+                    <img
+                      src={underneathRightLeaf.image}
+                      alt={`Trang ${underneathRightLeaf.pageNumber}`}
+                      decoding="async"
+                      className="w-full h-full object-contain pointer-events-none select-none"
+                      draggable={false}
+                    />
+                    <div
+                      onMouseDown={handleMouseDown}
+                      className="absolute bottom-0 inset-x-0 h-8 z-20 cursor-grab active:cursor-grabbing select-none"
+                      title="Kéo để di chuyển sách"
+                    />
+                    <span className="absolute bottom-2 right-3 z-20 pointer-events-none select-none text-[11px] font-mono font-semibold text-stone-500/85 bg-white/80 px-1.5 py-0.5 rounded">
+                      {underneathRightLeaf.pageNumber}
+                    </span>
+                  </div>
+                ) : (
                 <div className="flex-1 flex flex-col justify-between overflow-hidden">
                   <div className="flex-1 flex flex-col overflow-hidden">
                     {/* Chapter Header (Drag handle) */}
@@ -706,24 +752,13 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                       </span>
                     </div>
 
-                    {/* Page Body Text or PDF Rendered Page Image */}
-                    {underneathRightLeaf.image ? (
-                      <div className="relative flex-1 w-full h-full min-h-0 flex items-center justify-center overflow-hidden bg-white/70 rounded p-1 mb-1">
-                        <img
-                          src={underneathRightLeaf.image}
-                          alt={`Trang ${underneathRightLeaf.pageNumber}`}
-                          className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                          draggable={false}
-                        />
-                      </div>
-                    ) : (
-                      <div 
-                        onMouseDown={(e) => e.stopPropagation()}
-                        className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 flex-1 overflow-y-auto no-scrollbar cursor-text select-text"
-                      >
-                        <MathRenderer content={underneathRightLeaf.text} />
-                      </div>
-                    )}
+                    {/* Page Body Text */}
+                    <div 
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line font-sans selection:bg-slate-200 selection:text-slate-900 flex-1 overflow-y-auto no-scrollbar cursor-text select-text"
+                    >
+                      <MathRenderer content={underneathRightLeaf.text} />
+                    </div>
                   </div>
 
                   {/* Right Page Footer (Drag handle): Only Page Number in Bottom-Right Corner */}
@@ -734,6 +769,7 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                     {underneathRightLeaf.pageNumber}
                   </div>
                 </div>
+                )
               ) : (
                 <div className="flex flex-col items-center justify-center h-full text-stone-400 select-none">
                   <div className="w-10 h-10 rounded-full border border-dashed border-stone-300 flex items-center justify-center mb-1.5 text-stone-300">
@@ -781,37 +817,44 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                   >
                     {/* Front Face: Current Right Leaf */}
                     <div 
-                      className="absolute inset-0 p-7 pl-8 flex flex-col justify-between paper-texture book-page font-sans border-l border-stone-300 rounded-r-lg overflow-hidden"
+                      className={clsx(
+                        "absolute inset-0 flex flex-col justify-between paper-texture book-page font-sans border-l border-stone-300 rounded-r-lg overflow-hidden",
+                        rightLeaf?.image ? "p-0" : "p-7 pl-8"
+                      )}
                       style={{
-                        backgroundColor: '#fdfbf7',
+                        backgroundColor: rightLeaf?.image ? '#ffffff' : '#fdfbf7',
                         backfaceVisibility: 'hidden',
                         color: '#0f172a'
                       }}
                     >
                       {rightLeaf && (
+                        rightLeaf.image ? (
+                          <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-white">
+                            <img
+                              src={rightLeaf.image}
+                              alt={`Trang ${rightLeaf.pageNumber}`}
+                              decoding="async"
+                              className="w-full h-full object-contain pointer-events-none select-none"
+                            />
+                            <span className="absolute bottom-2 right-3 z-20 pointer-events-none select-none text-[11px] font-mono font-semibold text-stone-500/85 bg-white/80 px-1.5 py-0.5 rounded">
+                              {rightLeaf.pageNumber}
+                            </span>
+                          </div>
+                        ) : (
                         <div className="flex-1 flex flex-col justify-between overflow-hidden">
                           <div className="flex-1 flex flex-col overflow-hidden">
                             <div className="pb-2 mb-3 border-b border-stone-200/90 text-xs font-bold text-slate-800 flex-shrink-0">
                               {rightLeaf.chapterTitle}
                             </div>
-                            {rightLeaf.image ? (
-                              <div className="flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden p-1 mb-1">
-                                <img
-                                  src={rightLeaf.image}
-                                  alt={`Trang ${rightLeaf.pageNumber}`}
-                                  className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                                />
-                              </div>
-                            ) : (
-                              <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
-                                {rightLeaf.text}
-                              </p>
-                            )}
+                            <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
+                              {rightLeaf.text}
+                            </p>
                           </div>
                           <div className="text-right text-xs font-mono font-semibold text-stone-600 pt-2 border-t border-stone-200 flex-shrink-0">
                             {rightLeaf.pageNumber}
                           </div>
                         </div>
+                        )
                       )}
                       <div 
                         className="absolute inset-0 pointer-events-none"
@@ -823,38 +866,45 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
 
                     {/* Back Face: Upcoming Left Leaf (Mirrored 180deg) */}
                     <div 
-                      className="absolute inset-0 p-7 pr-8 flex flex-col justify-between paper-texture book-page font-sans border-r border-stone-300 rounded-l-lg overflow-hidden"
+                      className={clsx(
+                        "absolute inset-0 flex flex-col justify-between paper-texture book-page font-sans border-r border-stone-300 rounded-l-lg overflow-hidden",
+                        paginatedLeaves[rightPageIndex + 1]?.image ? "p-0" : "p-7 pr-8"
+                      )}
                       style={{
-                        backgroundColor: '#fdfbf7',
+                        backgroundColor: paginatedLeaves[rightPageIndex + 1]?.image ? '#ffffff' : '#fdfbf7',
                         transform: 'rotateY(180deg)',
                         backfaceVisibility: 'hidden',
                         color: '#0f172a'
                       }}
                     >
                       {paginatedLeaves[rightPageIndex + 1] ? (
+                        paginatedLeaves[rightPageIndex + 1].image ? (
+                          <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-white">
+                            <img
+                              src={paginatedLeaves[rightPageIndex + 1].image}
+                              alt={`Trang ${paginatedLeaves[rightPageIndex + 1].pageNumber}`}
+                              decoding="async"
+                              className="w-full h-full object-contain pointer-events-none select-none"
+                            />
+                            <span className="absolute bottom-2 left-3 z-20 pointer-events-none select-none text-[11px] font-mono font-semibold text-stone-500/85 bg-white/80 px-1.5 py-0.5 rounded">
+                              {paginatedLeaves[rightPageIndex + 1].pageNumber}
+                            </span>
+                          </div>
+                        ) : (
                         <div className="flex-1 flex flex-col justify-between overflow-hidden">
                           <div className="flex-1 flex flex-col overflow-hidden">
                             <div className="pb-2 mb-3 border-b border-stone-200/90 text-xs font-bold text-slate-800 flex-shrink-0">
                               {paginatedLeaves[rightPageIndex + 1].chapterTitle}
                             </div>
-                            {paginatedLeaves[rightPageIndex + 1].image ? (
-                              <div className="flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden p-1 mb-1">
-                                <img
-                                  src={paginatedLeaves[rightPageIndex + 1].image}
-                                  alt={`Trang ${paginatedLeaves[rightPageIndex + 1].pageNumber}`}
-                                  className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                                />
-                              </div>
-                            ) : (
-                              <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
-                                {paginatedLeaves[rightPageIndex + 1].text}
-                              </p>
-                            )}
+                            <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
+                              {paginatedLeaves[rightPageIndex + 1].text}
+                            </p>
                           </div>
                           <div className="text-left text-xs font-mono font-semibold text-stone-600 pt-2 border-t border-stone-200 flex-shrink-0">
                             {paginatedLeaves[rightPageIndex + 1].pageNumber}
                           </div>
                         </div>
+                        )
                       ) : (
                         <div className="flex items-center justify-center h-full text-stone-400 text-xs italic">
                           (Hết sách)
@@ -886,37 +936,44 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
                   >
                     {/* Front Face: Current Left Leaf */}
                     <div 
-                      className="absolute inset-0 p-7 pr-8 flex flex-col justify-between paper-texture book-page font-sans border-r border-stone-300 rounded-l-lg overflow-hidden"
+                      className={clsx(
+                        "absolute inset-0 flex flex-col justify-between paper-texture book-page font-sans border-r border-stone-300 rounded-l-lg overflow-hidden",
+                        leftLeaf?.image ? "p-0" : "p-7 pr-8"
+                      )}
                       style={{
-                        backgroundColor: '#fdfbf7',
+                        backgroundColor: leftLeaf?.image ? '#ffffff' : '#fdfbf7',
                         backfaceVisibility: 'hidden',
                         color: '#0f172a'
                       }}
                     >
                       {leftLeaf && (
+                        leftLeaf.image ? (
+                          <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-white">
+                            <img
+                              src={leftLeaf.image}
+                              alt={`Trang ${leftLeaf.pageNumber}`}
+                              decoding="async"
+                              className="w-full h-full object-contain pointer-events-none select-none"
+                            />
+                            <span className="absolute bottom-2 left-3 z-20 pointer-events-none select-none text-[11px] font-mono font-semibold text-stone-500/85 bg-white/80 px-1.5 py-0.5 rounded">
+                              {leftLeaf.pageNumber}
+                            </span>
+                          </div>
+                        ) : (
                         <div className="flex-1 flex flex-col justify-between overflow-hidden">
                           <div className="flex-1 flex flex-col overflow-hidden">
                             <div className="pb-2 mb-3 border-b border-stone-200/90 text-xs font-bold text-slate-800 flex-shrink-0">
                               {leftLeaf.chapterTitle}
                             </div>
-                            {leftLeaf.image ? (
-                              <div className="flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden">
-                                <img
-                                  src={leftLeaf.image}
-                                  alt={`Trang ${leftLeaf.pageNumber}`}
-                                  className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                                />
-                              </div>
-                            ) : (
-                              <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
-                                {leftLeaf.text}
-                              </p>
-                            )}
+                            <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
+                              {leftLeaf.text}
+                            </p>
                           </div>
                           <div className="text-left text-xs font-mono font-semibold text-stone-600 pt-2 border-t border-stone-200 flex-shrink-0">
                             {leftLeaf.pageNumber}
                           </div>
                         </div>
+                        )
                       )}
                       <div 
                         className="absolute inset-0 pointer-events-none"
@@ -928,38 +985,45 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
 
                     {/* Back Face: Previous Right Leaf (Mirrored 180deg) */}
                     <div 
-                      className="absolute inset-0 p-7 pl-8 flex flex-col justify-between paper-texture book-page font-sans border-l border-stone-300 rounded-r-lg overflow-hidden"
+                      className={clsx(
+                        "absolute inset-0 flex flex-col justify-between paper-texture book-page font-sans border-l border-stone-300 rounded-r-lg overflow-hidden",
+                        paginatedLeaves[leftPageIndex - 1]?.image ? "p-0" : "p-7 pl-8"
+                      )}
                       style={{
-                        backgroundColor: '#fdfbf7',
+                        backgroundColor: paginatedLeaves[leftPageIndex - 1]?.image ? '#ffffff' : '#fdfbf7',
                         transform: 'rotateY(180deg)',
                         backfaceVisibility: 'hidden',
                         color: '#0f172a'
                       }}
                     >
                       {paginatedLeaves[leftPageIndex - 1] && (
+                        paginatedLeaves[leftPageIndex - 1].image ? (
+                          <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-white">
+                            <img
+                              src={paginatedLeaves[leftPageIndex - 1].image}
+                              alt={`Trang ${paginatedLeaves[leftPageIndex - 1].pageNumber}`}
+                              decoding="async"
+                              className="w-full h-full object-contain pointer-events-none select-none"
+                            />
+                            <span className="absolute bottom-2 right-3 z-20 pointer-events-none select-none text-[11px] font-mono font-semibold text-stone-500/85 bg-white/80 px-1.5 py-0.5 rounded">
+                              {paginatedLeaves[leftPageIndex - 1].pageNumber}
+                            </span>
+                          </div>
+                        ) : (
                         <div className="flex-1 flex flex-col justify-between overflow-hidden">
                           <div className="flex-1 flex flex-col overflow-hidden">
                             <div className="pb-2 mb-3 border-b border-stone-200/90 text-xs font-bold text-slate-800 flex-shrink-0">
                               {paginatedLeaves[leftPageIndex - 1].chapterTitle}
                             </div>
-                            {paginatedLeaves[leftPageIndex - 1].image ? (
-                              <div className="flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden">
-                                <img
-                                  src={paginatedLeaves[leftPageIndex - 1].image}
-                                  alt={`Trang ${paginatedLeaves[leftPageIndex - 1].pageNumber}`}
-                                  className="max-w-full max-h-full object-contain pointer-events-none select-none rounded-xs"
-                                />
-                              </div>
-                            ) : (
-                              <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
-                                {paginatedLeaves[leftPageIndex - 1].text}
-                              </p>
-                            )}
+                            <p className="text-[14.5px] leading-[1.72] text-slate-900 font-medium whitespace-pre-line line-clamp-12">
+                              {paginatedLeaves[leftPageIndex - 1].text}
+                            </p>
                           </div>
                           <div className="text-right text-xs font-mono font-semibold text-stone-600 pt-2 border-t border-stone-200 flex-shrink-0">
                             {paginatedLeaves[leftPageIndex - 1].pageNumber}
                           </div>
                         </div>
+                        )
                       )}
                       <div 
                         className="absolute inset-0 pointer-events-none"
