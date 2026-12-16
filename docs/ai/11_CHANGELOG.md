@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-16 19:22 — uncommitted
+- Task: Nâng độ nét tài liệu PDF tải lên và nâng cấp Sticky Note (giữ nguyên khung khi nhiều dòng, tăng/giảm cỡ chữ, resize 8 hướng từ viền & góc).
+- Changed:
+  - `src/services/PdfParserService.ts`: Nâng độ phân giải render PDF lên HiDPI (`maxWidth = 2200` / `maxScale = 3.0` cho $\le 40$ trang, `1800` / `2.4` cho $> 40$ trang), tô nền trắng trước khi render và xuất ảnh WebP `0.94` (fallback JPEG `0.94`), giải phóng canvas ngay sau khi trích xuất.
+  - `src/types/studyspace.ts`: Thêm `fontSize?: number` vào `DeskItem`.
+  - `src/components/objects/StickyNoteItem.tsx`: Bỏ tự kéo dài chiều cao theo số dòng, cho phép cuộn nội dung mượt bên trong (`onWheel` stopPropagation), thêm nút tăng/giảm cỡ chữ (`10px`–`40px`, bước `2px`) trên toolbar nổi và 8 vùng kéo resize tại 4 cạnh + 4 góc hỗ trợ xoay & zoom bàn học.
+- Verified by: `npx tsc --noEmit` (0 lỗi), `pnpm test` (26/26 files, 92/92 tests pass), `pnpm run build` (12/12 trang tĩnh), `pnpm run docs:index && pnpm run docs:check` (`[CHECK OK]`, 263 symbols), và kiểm tra thực tế trên trình duyệt tại `http://localhost:3000/?view=desk` (gõ 14 dòng không kéo dài note, tăng/giảm cỡ chữ `15 → 19 → 17 → 21 → 19`, kéo góc resize lưu kích thước mới, 0 lỗi console).
+- Open follow-ups: Không có.
+
 ## 2026-12-16 19:03 — uncommitted
 - Task: Phủ khít trang ảnh tài liệu lên phần giấy sách/giấy đơn và tối ưu hiệu năng loại bỏ lag khi pan/zoom/kéo và khi có PDF.
 - Changed:

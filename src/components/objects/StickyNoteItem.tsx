@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DeskItem } from '@/types/studyspace';
-import { useStudySpace } from '@/context/StudySpaceContext';
+import { useStudySpace, useCanvasTransformRef } from '@/context/StudySpaceContext';
 import { useViToken } from '@/context/ViTokenContext';
 import { askAi } from '@/lib/aiClient';
 import { useDeskItemInteraction } from '@/hooks/useDeskItemInteraction';
@@ -26,7 +26,8 @@ import {
   CheckCircle2, 
   Edit3, 
   Eye,
-  Plus
+  Plus,
+  Minus
 } from 'lucide-react';
 import { RotateTwoWay } from '@/components/icons/RotateTwoWay';
 import { ItemDrawingOverlay } from '../canvas/ItemDrawingOverlay';
@@ -37,6 +38,15 @@ interface StickyNoteItemProps {
   isSelected: boolean;
 }
 
+type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+
+const MIN_NOTE_WIDTH = 160;
+const MAX_NOTE_WIDTH = 800;
+const MIN_NOTE_HEIGHT = 140;
+const MAX_NOTE_HEIGHT = 900;
+const MIN_FONT_SIZE = 10;
+const MAX_FONT_SIZE = 40;
+
 export function StickyNoteItemComponent({ item, isSelected }: StickyNoteItemProps) {
   const { 
     selectItem, 
@@ -45,15 +55,19 @@ export function StickyNoteItemComponent({ item, isSelected }: StickyNoteItemProp
     updateStickyNoteColor,
     updateStickyNoteTextAlign,
     updateStickyNoteIsBold,
+    updateDeskItem,
     updateItemTitle,
     addStickyNote
   } = useStudySpace();
+  const transformRef = useCanvasTransformRef();
 
   const { spendTokens, aiConfig } = useViToken();
 
   const [text, setText] = useState(item.stickyText || '');
   const [textAlign, setTextAlign] = useState<'left' | 'center' | 'right'>(item.textAlign || 'left');
   const [isBold, setIsBold] = useState<boolean>(item.isBold ?? true);
+  const [fontSize, setFontSize] = useState<number>(item.fontSize ?? 15);
+  const [liveRect, setLiveRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleInput, setTitleInput] = useState(item.title || 'Note');
@@ -80,6 +94,19 @@ export function StickyNoteItemComponent({ item, isSelected }: StickyNoteItemProp
       setIsBold(item.isBold);
     }
   }, [item.isBold]);
+
+  useEffect(() => {
+    if (item.fontSize !== undefined) {
+      setFontSize(item.fontSize);
+    }
+  }, [item.fontSize]);
+
+  const changeFontSize = useCallback((delta: number) => {
+    const next = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fontSize + delta));
+    if (next === fontSize) return;
+    setFontSize(next);
+    updateDeskItem(item.id, { fontSize: next });
+  }, [fontSize, item.id, updateDeskItem]);
 
   const handleSaveTitle = () => {
     const trimmed = titleInput.trim();
@@ -228,46 +255,110 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
     }
   };
 
-  // Dynamic font scaling & auto expansion:
-  // Đảm bảo chữ hiển thị trọn vẹn, không bao giờ bị thanh ngang footer đè lên chữ
-  const textLen = text.length;
-  const lineBreaks = (text.match(/\n/g) || []).length;
-  const effectiveLen = textLen + lineBreaks * 20;
+  const baseWidth = item.width || 220;
+  const baseHeight = isExpanded ? Math.max(item.height || 200, 340) : (item.height || 200);
+  const displayX = liveRect ? liveRect.x : item.x;
+  const displayY = liveRect ? liveRect.y : item.y;
+  const displayWidth = liveRect ? liveRect.width : baseWidth;
+  const displayHeight = liveRect ? liveRect.height : baseHeight;
 
-  const dynamicFont = (() => {
-    let size = 13.5;
-    let leading = 'leading-[1.42]';
+  const startResize = useCallback((dir: ResizeDir, e: React.PointerEvent | React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    selectItem(item.id);
+    if (isExpanded) setIsExpanded(false);
 
-    if (effectiveLen <= 15) {
-      size = 26;
-      leading = 'leading-[1.18]';
-    } else if (effectiveLen <= 40) {
-      size = 19;
-      leading = 'leading-[1.26]';
-    } else if (effectiveLen <= 80) {
-      size = 15.5;
-      leading = 'leading-[1.32]';
-    } else if (effectiveLen <= 150) {
-      size = 13.5;
-      leading = 'leading-[1.42]';
-    } else if (effectiveLen <= 260) {
-      size = 12;
-      leading = 'leading-[1.38]';
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = item.x;
+    const origY = item.y;
+    const origW = baseWidth;
+    const origH = baseHeight;
+    const rotRad = ((item.rotation || 0) * Math.PI) / 180;
+    const cosR = Math.cos(rotRad);
+    const sinR = Math.sin(rotRad);
+
+    let latestRect = { x: origX, y: origY, width: origW, height: origH };
+    let rafId: number | null = null;
+
+    const computeRect = (clientX: number, clientY: number) => {
+      const curT = transformRef?.current ?? { x: 0, y: 0, scale: 1, rotation: 0 };
+      const deskRad = (-(curT.rotation || 0) * Math.PI) / 180;
+      const dxScreen = clientX - startX;
+      const dyScreen = clientY - startY;
+
+      const worldDx = (dxScreen * Math.cos(deskRad) - dyScreen * Math.sin(deskRad)) / (curT.scale || 1);
+      const worldDy = (dxScreen * Math.sin(deskRad) + dyScreen * Math.cos(deskRad)) / (curT.scale || 1);
+
+      // Project world delta into note's local axis
+      const localDx = worldDx * cosR + worldDy * sinR;
+      const localDy = -worldDx * sinR + worldDy * cosR;
+
+      let nextW = origW;
+      let nextH = origH;
+      let shiftLocalX = 0;
+      let shiftLocalY = 0;
+
+      if (dir.includes('e')) {
+        nextW = Math.min(MAX_NOTE_WIDTH, Math.max(MIN_NOTE_WIDTH, origW + localDx));
+      } else if (dir.includes('w')) {
+        nextW = Math.min(MAX_NOTE_WIDTH, Math.max(MIN_NOTE_WIDTH, origW - localDx));
+        shiftLocalX = origW - nextW;
+      }
+
+      if (dir.includes('s')) {
+        nextH = Math.min(MAX_NOTE_HEIGHT, Math.max(MIN_NOTE_HEIGHT, origH + localDy));
+      } else if (dir.includes('n')) {
+        nextH = Math.min(MAX_NOTE_HEIGHT, Math.max(MIN_NOTE_HEIGHT, origH - localDy));
+        shiftLocalY = origH - nextH;
+      }
+
+      const shiftWorldX = shiftLocalX * cosR - shiftLocalY * sinR;
+      const shiftWorldY = shiftLocalX * sinR + shiftLocalY * cosR;
+
+      latestRect = {
+        x: Math.round(origX + shiftWorldX),
+        y: Math.round(origY + shiftWorldY),
+        width: Math.round(nextW),
+        height: Math.round(nextH),
+      };
+    };
+
+    const handleMove = (moveEvent: PointerEvent | MouseEvent) => {
+      if ('cancelable' in moveEvent && moveEvent.cancelable) moveEvent.preventDefault();
+      computeRect(moveEvent.clientX, moveEvent.clientY);
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          setLiveRect(latestRect);
+        });
+      }
+    };
+
+    const handleUp = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', handleUp);
+      updateDeskItem(item.id, latestRect);
+      setLiveRect(null);
+    };
+
+    const usePointer = 'pointerId' in e && typeof window !== 'undefined' && 'PointerEvent' in window;
+    if (usePointer) {
+      window.addEventListener('pointermove', handleMove, { passive: false });
+      window.addEventListener('pointerup', handleUp);
+      window.addEventListener('pointercancel', handleUp);
     } else {
-      size = 11;
-      leading = 'leading-[1.32]';
+      window.addEventListener('mousemove', handleMove);
+      window.addEventListener('mouseup', handleUp);
     }
-
-    return { size, leading };
-  })();
-
-  // Tính số dòng thực tế để tự động co dãn chiều cao note, chống thanh ngang footer đè lên chữ
-  const rawLines = text.split('\n');
-  const approxLines = rawLines.reduce((acc, l) => acc + Math.max(1, Math.ceil(l.length / 25)), 0);
-  const lineH = dynamicFont.size * 1.45;
-  const minNeededHeight = Math.ceil(approxLines * lineH) + 68;
-  const noteBaseHeight = Math.max(item.height || 200, minNeededHeight);
-  const noteHeight = isExpanded ? Math.max(noteBaseHeight + 100, 320) : noteBaseHeight;
+  }, [item.id, item.x, item.y, item.rotation, baseWidth, baseHeight, isExpanded, selectItem, transformRef, updateDeskItem]);
 
   // Rich format detectors
   const trimmedText = text.trim();
@@ -714,11 +805,11 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
       ref={noteRef}
       data-desk-item="true"
       style={{
-        transform: `translate(${Math.round(item.x)}px, ${Math.round(item.y)}px) rotate(${item.rotation}deg) scale(${item.scale})`,
+        transform: `translate(${Math.round(displayX)}px, ${Math.round(displayY)}px) rotate(${item.rotation}deg) scale(${item.scale})`,
         zIndex: item.zIndex,
-        width: item.width || 220,
-        height: noteHeight,
-        transition: isDragging ? 'none' : 'box-shadow 0.2s, height 0.2s ease-out',
+        width: displayWidth,
+        height: displayHeight,
+        transition: isDragging || liveRect ? 'none' : 'box-shadow 0.2s, height 0.2s ease-out',
       }}
       className={`absolute select-none group cursor-default rounded-sm ${
         isSelected ? 'ring-2 ring-slate-900 shadow-xl' : ''
@@ -728,6 +819,56 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
         selectItem(item.id);
       }}
     >
+      {/* 8 Edge & Corner Resize Handles */}
+      <div
+        onPointerDown={(e) => startResize('n', e)}
+        title="Kéo để chỉnh chiều cao"
+        className="absolute -top-1 inset-x-3 h-2 z-[15] cursor-ns-resize"
+      />
+      <div
+        onPointerDown={(e) => startResize('s', e)}
+        title="Kéo để chỉnh chiều cao"
+        className="absolute -bottom-1 inset-x-3 h-2 z-30 cursor-ns-resize"
+      />
+      <div
+        onPointerDown={(e) => startResize('w', e)}
+        title="Kéo để chỉnh chiều rộng"
+        className="absolute -left-1 inset-y-3 w-2 z-30 cursor-ew-resize"
+      />
+      <div
+        onPointerDown={(e) => startResize('e', e)}
+        title="Kéo để chỉnh chiều rộng"
+        className="absolute -right-1 inset-y-3 w-2 z-30 cursor-ew-resize"
+      />
+      <div
+        onPointerDown={(e) => startResize('nw', e)}
+        title="Kéo góc để chỉnh kích thước"
+        className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 z-30 cursor-nwse-resize flex items-center justify-center"
+      >
+        {isSelected && <span className="w-2 h-2 rounded-full bg-white border border-slate-500 shadow-2xs" />}
+      </div>
+      <div
+        onPointerDown={(e) => startResize('ne', e)}
+        title="Kéo góc để chỉnh kích thước"
+        className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 z-30 cursor-nesw-resize flex items-center justify-center"
+      >
+        {isSelected && <span className="w-2 h-2 rounded-full bg-white border border-slate-500 shadow-2xs" />}
+      </div>
+      <div
+        onPointerDown={(e) => startResize('sw', e)}
+        title="Kéo góc để chỉnh kích thước"
+        className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 z-30 cursor-nesw-resize flex items-center justify-center"
+      >
+        {isSelected && <span className="w-2 h-2 rounded-full bg-white border border-slate-500 shadow-2xs" />}
+      </div>
+      <div
+        onPointerDown={(e) => startResize('se', e)}
+        title="Kéo góc để chỉnh kích thước"
+        className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 z-30 cursor-nwse-resize flex items-center justify-center"
+      >
+        {isSelected && <span className="w-2 h-2 rounded-full bg-white border border-slate-500 shadow-2xs" />}
+      </div>
+
       {/* Tape Strip at Top (Enlarged +30% width: 84px, +20% height: 24px - Drag Handle) */}
       <div 
         onMouseDown={handleMouseDown}
@@ -755,8 +896,11 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
           isSticker ? renderSticker() :
           isIllustration ? renderIllustration() : (
             <div 
+              data-scrollable="true"
+              onWheel={(e) => e.stopPropagation()}
               onDoubleClick={() => setIsEditingContent(true)}
-              className="w-full flex-1 overflow-y-auto no-scrollbar text-stone-900 select-text p-1 text-xs leading-relaxed"
+              style={{ fontSize: `${fontSize}px`, lineHeight: 1.45 }}
+              className="w-full flex-1 overflow-y-auto no-scrollbar text-stone-900 select-text p-1"
               title="Nhấn đúp để chỉnh sửa nội dung"
             >
               <MathRenderer content={text} />
@@ -764,18 +908,21 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
           )
         ) : (
           <textarea
+            data-scrollable="true"
             value={text}
             onChange={handleTextChange}
             onBlur={handleBlur}
             onCompositionStart={() => { isComposingRef.current = true; }}
             onCompositionEnd={handleCompositionEnd}
             onMouseUp={handleTextMouseUp}
+            onWheel={(e) => e.stopPropagation()}
             placeholder="Ghi chú..."
             spellCheck={false}
             style={{ 
               textRendering: 'geometricPrecision', 
               WebkitFontSmoothing: 'antialiased',
-              fontSize: `${dynamicFont.size}px`,
+              fontSize: `${fontSize}px`,
+              lineHeight: 1.4,
               fontWeight: isBold ? 800 : 500,
               WebkitTextStroke: isBold ? '0.35px currentColor' : '0px transparent',
               textAlign: textAlign,
@@ -784,7 +931,7 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
               isBold ? 'font-bold' : 'font-medium'
             } ${
               textAlign === 'center' ? 'text-center' : textAlign === 'right' ? 'text-right' : 'text-left'
-            } text-stone-950 placeholder:text-stone-400 placeholder:italic font-sans selection:bg-amber-300 selection:text-stone-950 no-scrollbar cursor-text overflow-hidden relative z-10 ${dynamicFont.leading}`}
+            } text-stone-950 placeholder:text-stone-400 placeholder:italic font-sans selection:bg-amber-300 selection:text-stone-950 no-scrollbar cursor-text overflow-y-auto relative z-10`}
             onMouseDown={(e) => e.stopPropagation()}
           />
         )}
@@ -931,6 +1078,36 @@ Trả lời trực tiếp, ngắn gọn, súc tích, dễ hiểu nhất (tối �
         >
           B
         </button>
+
+        {/* Font Size Controls (- / size / +) */}
+        <div className="flex items-center bg-slate-100/80 rounded-lg p-0.5 gap-0.5">
+          <button
+            type="button"
+            title="Giảm cỡ chữ"
+            aria-label="Giảm cỡ chữ"
+            disabled={fontSize <= MIN_FONT_SIZE}
+            onClick={() => changeFontSize(-2)}
+            className="p-1 rounded-md text-slate-600 hover:text-slate-900 hover:bg-white/80 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <Minus className="w-3 h-3 stroke-[2.5]" />
+          </button>
+          <span
+            title="Cỡ chữ hiện tại (px)"
+            className="text-[11px] font-mono font-bold text-slate-800 w-6 text-center select-none"
+          >
+            {fontSize}
+          </span>
+          <button
+            type="button"
+            title="Tăng cỡ chữ"
+            aria-label="Tăng cỡ chữ"
+            disabled={fontSize >= MAX_FONT_SIZE}
+            onClick={() => changeFontSize(2)}
+            className="p-1 rounded-md text-slate-600 hover:text-slate-900 hover:bg-white/80 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <Plus className="w-3 h-3 stroke-[2.5]" />
+          </button>
+        </div>
 
         <div className="w-[1px] h-4 bg-slate-200" />
 

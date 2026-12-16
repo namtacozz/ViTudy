@@ -71,25 +71,36 @@ export async function parsePdfFile(file: File): Promise<ParsedPage[]> {
         console.warn(`Lỗi trích xuất chữ trang ${i}:`, err);
       }
 
-      // 2. Render page to image via HTML5 Canvas (cap width at 1100px to protect memory/storage)
+      // 2. Render page to high-DPI image via HTML5 Canvas (sharp at 2.5x zoom)
       let imageDataUrl: string | undefined = undefined;
       try {
         const baseViewport = page.getViewport({ scale: 1 });
-        const renderScale = Math.min(1.4, 1100 / Math.max(1, baseViewport.width));
+        const maxWidth = numPages <= 40 ? 2200 : 1800;
+        const maxScale = numPages <= 40 ? 3.0 : 2.4;
+        const renderScale = Math.min(maxScale, maxWidth / Math.max(1, baseViewport.width));
         const viewport = page.getViewport({ scale: renderScale });
         const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
         const ctx = canvas.getContext('2d');
 
         if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
           await page.render({
             canvasContext: ctx,
             viewport,
           }).promise;
 
-          imageDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const webpUrl = canvas.toDataURL('image/webp', 0.94);
+          imageDataUrl = webpUrl.startsWith('data:image/webp')
+            ? webpUrl
+            : canvas.toDataURL('image/jpeg', 0.94);
         }
+
+        canvas.width = 0;
+        canvas.height = 0;
       } catch (err) {
         console.warn(`Lỗi render ảnh trang ${i}:`, err);
       }

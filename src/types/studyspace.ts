@@ -59,6 +59,7 @@ export interface DeskItem {
   coverColor?: string; // Rich leather hardcover color preset
   textAlign?: 'left' | 'center' | 'right';
   isBold?: boolean;
+  fontSize?: number;
   isExamSheet?: boolean;
   examData?: ExamSheetData;
   width?: number;

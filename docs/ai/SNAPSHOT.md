@@ -134,11 +134,11 @@ graph TD
 
 ## 9. Năm bản ghi gần nhất trong [nhật ký](11_CHANGELOG.md)
 
-1. `2026-12-16 19:03` Phủ khít trang ảnh tài liệu lên phần giấy sách/giấy đơn và tách `CanvasTransformContext` + RAF-coalesced pan tối ưu hiệu năng.
-2. `2026-12-15 16:18` Bỏ thuật ngữ kỹ thuật nội bộ (`KnowInherit`, `STudy`, `Inteline`) và bỏ tích mục 1, 4 ở Cam kết AI trên bản gốc.
-3. `2026-12-15 16:15` Áp dụng tinh hoa nội dung và `/humanizer` trực tiếp vào bản báo cáo gốc (`Bao_cao_ca_nhan_LeVoThanhNam_Nhom6.docx`/`.pdf`, giữ nguyên cấu trúc 6 bảng).
-4. `2026-12-15 16:05` Đánh giá, sửa lỗi đối chiếu mẫu/codebase và viết lại báo cáo cá nhân Nhóm 6 chuẩn `/humanizer` (10 trang A4).
-5. `2026-12-15 15:52` Biên tập báo cáo cá nhân Nhóm 6 và xuất bản Word cùng PDF 11 trang.
+1. `2026-12-16 19:22` Nâng độ nét render PDF (HiDPI WebP 0.94) và nâng cấp Sticky Note (giữ nguyên khung + cuộn, tăng/giảm cỡ chữ, resize 8 hướng).
+2. `2026-12-16 19:03` Phủ khít trang ảnh tài liệu lên phần giấy sách/giấy đơn và tách `CanvasTransformContext` + RAF-coalesced pan tối ưu hiệu năng.
+3. `2026-12-15 16:18` Bỏ thuật ngữ kỹ thuật nội bộ (`KnowInherit`, `STudy`, `Inteline`) và bỏ tích mục 1, 4 ở Cam kết AI trên bản gốc.
+4. `2026-12-15 16:15` Áp dụng tinh hoa nội dung và `/humanizer` trực tiếp vào bản báo cáo gốc (`Bao_cao_ca_nhan_LeVoThanhNam_Nhom6.docx`/`.pdf`, giữ nguyên cấu trúc 6 bảng).
+5. `2026-12-15 16:05` Đánh giá, sửa lỗi đối chiếu mẫu/codebase và viết lại báo cáo cá nhân Nhóm 6 chuẩn `/humanizer` (10 trang A4).
 
 ---
 
